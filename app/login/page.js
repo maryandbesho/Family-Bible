@@ -30,7 +30,9 @@ function contrastText(hex) {
 }
 
 export default function LoginPage() {
-  const [mode, setMode] = useState('signin') // signin | signup
+  const [mode, setMode] = useState('signin') // signin | signup | forgot | reset
+  const [code, setCode] = useState('')
+  const [notice, setNotice] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [familyCode, setFamilyCode] = useState('')
@@ -61,8 +63,34 @@ export default function LoginPage() {
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    setNotice('')
     setBusy(true)
     const supabase = createClient()
+
+    if (mode === 'forgot') {
+      const { error } = await supabase.auth.resetPasswordForEmail(email)
+      setBusy(false)
+      if (error) { setError(error.message); return }
+      setPassword('')
+      setMode('reset')
+      setNotice('If that email has an account, a code is on its way. Check spam too.')
+      return
+    }
+
+    if (mode === 'reset') {
+      // A code (not a link) keeps the whole reset inside the installed app.
+      // Once verified, don't verify again if only the password step failed.
+      const { data: current } = await supabase.auth.getUser()
+      if (current?.user?.email?.toLowerCase() !== email.trim().toLowerCase()) {
+        const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'recovery' })
+        if (error) { setError(error.message); setBusy(false); return }
+      }
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) { setError(error.message); setBusy(false); return }
+      router.push('/')
+      router.refresh()
+      return
+    }
 
     if (mode === 'signup') {
       const { data, error } = await supabase.auth.signUp({ email, password })
@@ -102,7 +130,7 @@ export default function LoginPage() {
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <div style={{ fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: themePalette.textMuted, marginBottom: 6 }}>Family Bible</div>
           <h1 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 28, margin: 0, fontWeight: 600, color: themePalette.text }}>
-            {mode === 'signup' ? 'Create an account' : 'Welcome back'}
+            {mode === 'signup' ? 'Create an account' : mode === 'forgot' ? 'Forgot password' : mode === 'reset' ? 'Choose a new password' : 'Welcome back'}
           </h1>
         </div>
 
@@ -116,15 +144,29 @@ export default function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               style={inputStyle}
             />
-            <input
-              type="password"
-              required
-              minLength={6}
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              style={{ ...inputStyle, marginBottom: mode === 'signup' ? 12 : 18 }}
-            />
+            {mode === 'reset' && (
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                required
+                placeholder="Code from your email"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                style={inputStyle}
+              />
+            )}
+            {mode !== 'forgot' && (
+              <input
+                type="password"
+                required
+                minLength={6}
+                placeholder={mode === 'reset' ? 'New password' : 'Password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                style={{ ...inputStyle, marginBottom: mode === 'signup' ? 12 : 18 }}
+              />
+            )}
             {mode === 'signup' && (
               <input
                 type="text"
@@ -140,18 +182,27 @@ export default function LoginPage() {
                 fontFamily: "'Inter', system-ui, sans-serif", fontWeight: 600, border: 'none', borderRadius: 8,
                 background: resolvedAccent, color: resolvedOnAccent, opacity: busy ? 0.7 : 1,
               }}>
-              {busy ? 'Please wait...' : mode === 'signup' ? 'Create account' : 'Sign in'}
+              {busy ? 'Please wait...' : mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Email me a code' : mode === 'reset' ? 'Save new password' : 'Sign in'}
             </button>
+            {notice && <p style={{ color: themePalette.textMuted, marginTop: 12, fontSize: 13, marginBottom: 0 }}>{notice}</p>}
             {error && <p style={{ color: themePalette.danger, marginTop: 12, fontSize: 13, marginBottom: 0 }}>{error}</p>}
           </form>
         </div>
 
         <div style={{ textAlign: 'center', marginTop: 18 }}>
+          {mode === 'signin' && (
+            <button
+              onClick={() => { setMode('forgot'); setError('') }}
+              style={{ display: 'block', margin: '0 auto 12px', background: 'none', border: 'none', textDecoration: 'underline', cursor: 'pointer', fontSize: 13, color: themePalette.textMuted, fontFamily: "'Inter', system-ui, sans-serif" }}
+            >
+              Forgot password?
+            </button>
+          )}
           <button
-            onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError('') }}
+            onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError(''); setNotice('') }}
             style={{ background: 'none', border: 'none', textDecoration: 'underline', cursor: 'pointer', fontSize: 13, color: themePalette.textMuted, fontFamily: "'Inter', system-ui, sans-serif" }}
           >
-            {mode === 'signup' ? 'Already have an account? Sign in' : "Don't have an account? Create one"}
+            {mode === 'signin' ? "Don't have an account? Create one" : mode === 'signup' ? 'Already have an account? Sign in' : 'Back to sign in'}
           </button>
         </div>
       </div>
