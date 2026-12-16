@@ -1,5 +1,6 @@
 export const metadata = {
-  title: 'Bible App',
+  title: 'Family Bible',
+  appleWebApp: { capable: true, title: 'Family Bible' },
   description: 'A family Bible reading app',
 }
 
