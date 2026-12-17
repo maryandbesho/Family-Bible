@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { CHARACTERS, ERAS, getCharacter, getChildren, getParents, getSpouses, layoutTree } from '@/lib/characters'
 import { PLACES } from '@/lib/places'
 import Reminders from './Reminders'
+import StudyNotesSettings, { OsbNote } from './StudyNotes'
 
 // All 66 books of the Protestant canon, with their USFM code (used to
 // talk to the /api/bible route) and total chapter count (used to build
@@ -2298,6 +2299,7 @@ export default function HomePage() {
           >
             <sup style={{ opacity: 0.6, marginRight: 4, fontFamily: "'Inter', system-ui, sans-serif", color: themePalette.textMuted }}>{v.n}</sup>{highlightPlaces(v.t)}
           </span>
+          <OsbNote book={p.book} chapter={p.chapter} verse={v.n} />
           {notesHere.length > 0 && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.6, fontFamily: "'Inter', system-ui, sans-serif" }}>Notes: {notesHere.length}</span>}
           {prayersForVerse(p.book, p.chapter, v.n).length > 0 && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.6, fontFamily: "'Inter', system-ui, sans-serif" }}>🙏 {prayersForVerse(p.book, p.chapter, v.n).length}</span>}
 
@@ -2590,10 +2592,10 @@ export default function HomePage() {
           return (
             <Fragment key={n}>
               <div style={{ marginBottom: 12, paddingBottom: 4, borderBottom: `1px solid ${themePalette.hairline}`, ...cellStyle(leftEntry.dir) }} dir={leftEntry.dir === 'rtl' ? 'rtl' : 'ltr'}>
-                {leftByN[n] !== undefined ? (
+                {leftByN[n] !== undefined ? (<>
                   <span onClick={toggle} style={{ cursor: 'pointer', background: highlightBg, outline: isSelected ? `2px solid ${resolvedAccent}` : 'none', borderRadius: 3 }}>
                     <sup style={{ opacity: 0.6, marginRight: 4, fontFamily: "'Inter', system-ui, sans-serif", color: themePalette.textMuted }}>{n}</sup>{highlightPlaces(leftByN[n])}
-                  </span>
+                  </span><OsbNote book={book} chapter={chapter} verse={n} /></>
                 ) : <span style={{ opacity: 0.4, fontSize: 13 }}>—</span>}
                 {notesHere.length > 0 && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.6, fontFamily: "'Inter', system-ui, sans-serif" }}>Notes: {notesHere.length}</span>}
                 {prayersForVerse(book, chapter, n).length > 0 && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.6, fontFamily: "'Inter', system-ui, sans-serif" }}>🙏 {prayersForVerse(book, chapter, n).length}</span>}
@@ -4084,6 +4086,7 @@ export default function HomePage() {
       {tab === 'settings' && (
         <div style={{ maxWidth: 480 }}>
           <Reminders />
+          <StudyNotesSettings />
           <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 18, margin: '0 0 4px', color: themePalette.text }}>Backup your data</h3>
           <p style={{ fontSize: 13, color: themePalette.textMuted, margin: '0 0 12px' }}>
             Download a personal backup file, or restore one on this account. Import only adds what's missing - it never changes or deletes anything already here.
