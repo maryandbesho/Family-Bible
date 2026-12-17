@@ -688,8 +688,12 @@ export default function HomePage() {
 
   useEffect(() => {
     async function init() {
-      const { data: { user } } = await supabase.auth.getUser()
+      navigator.serviceWorker?.register('/sw.js').catch(() => {})
+      let { data: { user } } = await supabase.auth.getUser()
+      // Offline, the sign-in can't be re-checked, so reuse who was last here.
+      if (!user && !navigator.onLine) user = JSON.parse(localStorage.getItem('fb-user') || 'null')
       if (!user) { router.push('/login'); return }
+      localStorage.setItem('fb-user', JSON.stringify({ id: user.id, email: user.email }))
       setUser(user)
       const { data: prof } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
       setProfile(prof)
@@ -1728,6 +1732,8 @@ export default function HomePage() {
 
   async function signOut() {
     await supabase.auth.signOut()
+    localStorage.removeItem('fb-user')
+    await window.caches?.delete('fb-data-v1')
     router.push('/login')
   }
 
