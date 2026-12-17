@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { CHARACTERS, ERAS, getCharacter, getChildren, getParents, getSpouses, layoutTree } from '@/lib/characters'
 import { PLACES } from '@/lib/places'
+import Reminders from './Reminders'
 
 // All 66 books of the Protestant canon, with their USFM code (used to
 // talk to the /api/bible route) and total chapter count (used to build
@@ -4082,6 +4083,7 @@ export default function HomePage() {
 
       {tab === 'settings' && (
         <div style={{ maxWidth: 480 }}>
+          <Reminders />
           <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 18, margin: '0 0 4px', color: themePalette.text }}>Backup your data</h3>
           <p style={{ fontSize: 13, color: themePalette.textMuted, margin: '0 0 12px' }}>
             Download a personal backup file, or restore one on this account. Import only adds what's missing - it never changes or deletes anything already here.
