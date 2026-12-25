@@ -721,6 +721,19 @@ export default function HomePage() {
     if (book && chapter) fetchChapter(book, chapter, bibleLang)
   }, [book, chapter, bibleLang, fetchChapter])
 
+  // Quietly save the next two chapters so they can be read offline too.
+  useEffect(() => {
+    if (!book || !chapter || !navigator.onLine) return
+    const total = BOOK_META.find((b) => b.name === book)?.chapters || 0
+    const t = setTimeout(() => {
+      for (const n of [chapter + 1, chapter + 2]) {
+        if (n > total) continue
+        fetch(`/api/bible?book=${usfmFor(book)}&chapter=${n}&lang=${bibleLang}${otVersionFor(book, bibleLang) ? '&ot=nkjv' : ''}`).catch(() => {})
+      }
+    }, 2000)
+    return () => clearTimeout(t)
+  }, [book, chapter, bibleLang, otVersion])
+
   // Fetch today's Verse of the Day chapter text (once, cached) so the
   // Home widget can show the actual verse, not just the reference.
   useEffect(() => {
