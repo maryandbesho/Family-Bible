@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
+import { VERSE_OF_DAY } from '@/lib/verseOfDay'
 
 export const dynamic = 'force-dynamic'
 const PUBLIC_KEY = 'BBIc78d9LoxqtVA4odjkIm3vbqI-OhOzAOgUiKid2XkoV2j7BboUt5UhGINEZmBUiDY3aUDDNJ4cYAnEAqw-xOI'
@@ -28,10 +29,12 @@ export async function POST() {
     if (!claimed?.length) continue
 
     const { data: read } = await db.from('reading_log').select('id').eq('user_id', s.user_id).eq('read_date', today).limit(1)
-    if (read?.length) continue
+    const doy = Math.floor((Date.UTC(+parts.year, +parts.month - 1, +parts.day) - Date.UTC(+parts.year, 0, 0)) / 86400000)
+    const v = VERSE_OF_DAY[doy % VERSE_OF_DAY.length]
+    const body = `${v.book} ${v.chapter}:${v.verse}` + (read?.length ? '' : ' · Time for today’s reading')
 
     try {
-      await webpush.sendNotification(s.subscription, JSON.stringify({ title: 'Family Bible', body: 'Time for today’s reading' }))
+      await webpush.sendNotification(s.subscription, JSON.stringify({ title: 'Verse of the Day', body }))
       sent++
     } catch (e) {
       if (e.statusCode === 404 || e.statusCode === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint)
