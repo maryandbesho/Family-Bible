@@ -36,10 +36,9 @@ export default function Reminders() {
       const sub = (await reg.pushManager.getSubscription()) ||
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(PUBLIC_KEY) }))
       const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      const { error } = await supabase.from('push_subscriptions').upsert({
-        endpoint: sub.endpoint, user_id: user.id, subscription: sub.toJSON(), remind_time: time,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      const { error } = await supabase.rpc('claim_push_subscription', {
+        p_endpoint: sub.endpoint, p_subscription: sub.toJSON(), p_remind_time: time,
+        p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       })
       if (error) throw error
       setOn(true)
