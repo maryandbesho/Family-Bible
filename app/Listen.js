@@ -19,11 +19,11 @@ export default function Listen({ verses, lang }) {
     return () => synth.removeEventListener?.('voiceschanged', load)
   }, [])
 
-  const quality = (v) => (/premium/i.test(v.name) ? 3 : /enhanced|siri|neural|natural/i.test(v.name) ? 2 : /compact|eloquence|novelty/i.test(v.name) ? -1 : 0)
-  const all = voices.filter((v) => v.lang.toLowerCase().startsWith(tag))
-  // English: only the voices Mary likes (falls back to all if none are installed).
-  const liked = tag === 'en' ? all.filter((v) => /\b(eva|ava|evan|joelle)\b/i.test(v.name)) : []
-  const choices = (liked.length ? liked : all).sort((a, b) => quality(b) - quality(a) || a.name.localeCompare(b.name))
+  const OUT = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|organ|ralph|superstar|trinoids|whisper|wobble|zarvox|kathy)\b/i
+  const BEST = ['joelle', 'evan', 'ava', 'eva', 'samantha', 'daniel', 'karen', 'moira', 'tessa', 'rishi']
+  const rank = (v) => { const k = BEST.findIndex((n) => v.name.toLowerCase().startsWith(n)); return /premium/i.test(v.name) ? -2 : /enhanced|siri/i.test(v.name) ? -1 : k < 0 ? 99 : k }
+  const all = voices.filter((v) => v.lang.toLowerCase().startsWith(tag) && !OUT.test(v.name))
+  const choices = [...all].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
   const chosen = choices.find((v) => v.voiceURI === (pick || localStorage.getItem('fb-voice-' + tag))) || choices[0]
 
   const stop = () => { run.current++; window.speechSynthesis?.cancel(); setState('idle') }
