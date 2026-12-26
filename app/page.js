@@ -7,6 +7,7 @@ import { PLACES } from '@/lib/places'
 import Reminders from './Reminders'
 import StudyNotesSettings, { OsbNote } from './StudyNotes'
 import { VERSE_OF_DAY } from '@/lib/verseOfDay'
+import Listen from './Listen'
 
 // All 66 books of the Protestant canon, with their USFM code (used to
 // talk to the /api/bible route) and total chapter count (used to build
@@ -3096,6 +3097,7 @@ export default function HomePage() {
         <select value={chapter} onChange={(e) => { setChapter(Number(e.target.value)); setSelectedVerse(null) }}>
           {chaptersFor(book).map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
+        <Listen verses={chapterCache[chapterCacheKey(book, chapter, bibleLang)]?.verses} lang={bibleLang} />
         <select value={scope} onChange={(e) => setScope(e.target.value)}>
           <option value="personal">Personal</option>
           <option value="family">Family</option>
