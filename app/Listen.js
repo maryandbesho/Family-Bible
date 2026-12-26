@@ -20,7 +20,10 @@ export default function Listen({ verses, lang }) {
   }, [])
 
   const quality = (v) => (/premium/i.test(v.name) ? 3 : /enhanced|siri|neural|natural/i.test(v.name) ? 2 : /compact|eloquence|novelty/i.test(v.name) ? -1 : 0)
-  const choices = voices.filter((v) => v.lang.toLowerCase().startsWith(tag)).sort((a, b) => quality(b) - quality(a) || a.name.localeCompare(b.name))
+  const all = voices.filter((v) => v.lang.toLowerCase().startsWith(tag))
+  // English: only the voices Mary likes (falls back to all if none are installed).
+  const liked = tag === 'en' ? all.filter((v) => /\b(eva|ava|evan|joelle)\b/i.test(v.name)) : []
+  const choices = (liked.length ? liked : all).sort((a, b) => quality(b) - quality(a) || a.name.localeCompare(b.name))
   const chosen = choices.find((v) => v.voiceURI === (pick || localStorage.getItem('fb-voice-' + tag))) || choices[0]
 
   const stop = () => { run.current++; window.speechSynthesis?.cancel(); setState('idle') }
