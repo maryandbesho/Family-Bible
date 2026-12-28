@@ -324,6 +324,7 @@ export default function HomePage() {
   // normal reading pane. Re-entering the Read tab always resets to 'books'
   // (see the useEffect below, near the other tab-driven effects).
   const [readStage, setReadStage] = useState('books')
+  const keepReadStage = useRef(false) // set when a button jumps straight into a chapter
   // The search lens shown inline within the Read tab (replaces the old
   // standalone Search tab). true = show the search box/results instead
   // of the books/chapters/reading content for this tab.
@@ -800,6 +801,7 @@ export default function HomePage() {
   // reset out of a mid-read state whenever the Read tab is (re)entered.
   useEffect(() => {
     if (tab === 'read') {
+      if (keepReadStage.current) { keepReadStage.current = false; return }
       setReadStage('books')
       setBrowserSelectedBook(null)
     }
@@ -1034,7 +1036,7 @@ export default function HomePage() {
   }
 
   function goToPlanItem(item) {
-    setBook(item.book); setChapter(item.chapter); setSelectedVerse(null); setTab('read')
+    keepReadStage.current = tab !== 'read'; setBook(item.book); setChapter(item.chapter); setSelectedVerse(null); setReadStage('reading'); setTab('read')
   }
 
   // --- Confession & communion logs (personal sacrament tracking) ---
@@ -2311,7 +2313,7 @@ export default function HomePage() {
   }
 
   function jumpToVerse(b, c, v) {
-    setBook(b); setChapter(c); setSelectedVerse(v); setReadStage('reading'); setShowReadSearch(false); setTab('read')
+    setBook(b); setChapter(c); keepReadStage.current = tab !== 'read'; setSelectedVerse(v); setReadStage('reading'); setShowReadSearch(false); setTab('read')
   }
 
   // Sends the user to the Map tab focused on a given place. Used both by
@@ -2350,17 +2352,27 @@ export default function HomePage() {
   // map. Leaves everything in place if the tab is revisited later.
   useEffect(() => {
     if (tab !== 'map') return
-    if (window.L) { initMap(); return }
-    if (document.getElementById('leaflet-script')) return
-    const link = document.createElement('link')
-    link.rel = 'stylesheet'
-    link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
-    document.head.appendChild(link)
-    const script = document.createElement('script')
-    script.id = 'leaflet-script'
-    script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
-    script.onload = () => initMap()
-    document.body.appendChild(script)
+    if (window.L) initMap()
+    else if (!document.getElementById('leaflet-script')) {
+      const link = document.createElement('link')
+      link.rel = 'stylesheet'
+      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'
+      document.head.appendChild(link)
+      const script = document.createElement('script')
+      script.id = 'leaflet-script'
+      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+      script.onload = () => initMap()
+      script.onerror = () => script.remove() // lets it try again next time
+      document.body.appendChild(script)
+    }
+    // The map's page is thrown away when you leave the tab, so throw the map
+    // away too. Keeping it is what made it blank, then crash, on return.
+    return () => {
+      try { leafletMapRef.current?.remove() } catch (e) { /* already gone */ }
+      leafletMapRef.current = null
+      markersRef.current = {}
+      setMapReady(false)
+    }
   }, [tab]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Flies the map to and opens the popup for whichever place was just
@@ -2371,8 +2383,11 @@ export default function HomePage() {
     if (!mapReady || !selectedPlaceId || !leafletMapRef.current || !markersRef.current[selectedPlaceId]) return
     const pl = PLACES.find((p) => p.id === selectedPlaceId)
     if (!pl) return
-    leafletMapRef.current.flyTo([pl.lat, pl.lng], 9)
-    markersRef.current[selectedPlaceId].openPopup()
+    try {
+      leafletMapRef.current.invalidateSize()
+      leafletMapRef.current.flyTo([pl.lat, pl.lng], 9)
+      markersRef.current[selectedPlaceId].openPopup()
+    } catch (e) { /* map was closed while moving */ }
   }, [selectedPlaceId, mapReady])
 
   // Wraps any place names found in a verse's text with clickable links to
@@ -2741,7 +2756,7 @@ export default function HomePage() {
               <p style={{ fontSize: 13, opacity: 0.6, margin: '0 0 14px' }}>Loading...</p>
             )}
             <button
-              onClick={() => { setBook(votd.book); setChapter(votd.chapter); setSelectedVerse(votd.verse); setReadStage('reading'); setTab('read') }}
+              onClick={() => { setBook(votd.book); setChapter(votd.chapter); keepReadStage.current = tab !== 'read'; setSelectedVerse(votd.verse); setReadStage('reading'); setTab('read') }}
               style={{ cursor: 'pointer', fontSize: 13 }}>
               Read in context →
             </button>
