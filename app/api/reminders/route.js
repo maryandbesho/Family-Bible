@@ -1,10 +1,24 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
-import { VERSE_OF_DAY } from '@/lib/verseOfDay'
+import { VERSE_OF_DAY, USFM } from '@/lib/verseOfDay'
 
 export const dynamic = 'force-dynamic'
 const PUBLIC_KEY = 'BBIc78d9LoxqtVA4odjkIm3vbqI-OhOzAOgUiKid2XkoV2j7BboUt5UhGINEZmBUiDY3aUDDNJ4cYAnEAqw-xOI'
+
+const texts = {}
+async function verseText(v) {
+  const key = `${v.book}|${v.chapter}|${v.verse}`
+  if (key in texts) return texts[key]
+  texts[key] = ''
+  try {
+    const res = await fetch(`https://family-bible-ecru.vercel.app/api/bible?book=${USFM[v.book]}&chapter=${v.chapter}&lang=en`)
+    const data = await res.json()
+    const t = data.verses?.find((x) => x.n === v.verse)?.t || ''
+    texts[key] = t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+  } catch (e) { /* fall back to the reference */ }
+  return texts[key]
+}
 
 // Called every 15 minutes by the database. Safe to call repeatedly:
 // each device is claimed for the day before anything is sent.
@@ -31,7 +45,10 @@ export async function POST() {
     const { data: read } = await db.from('reading_log').select('id').eq('user_id', s.user_id).eq('read_date', today).limit(1)
     const doy = Math.floor((Date.UTC(+parts.year, +parts.month - 1, +parts.day) - Date.UTC(+parts.year, 0, 0)) / 86400000)
     const v = VERSE_OF_DAY[doy % VERSE_OF_DAY.length]
-    const body = `${v.book} ${v.chapter}:${v.verse}` + (read?.length ? '' : ' · Time for today’s reading')
+    const ref = `${v.book} ${v.chapter}:${v.verse}`
+    let text = await verseText(v)
+    if (text.length > 220) text = text.slice(0, 217).replace(/\s+\S*$/, '') + '…'
+    const body = (text ? `“${text}” — ${ref}` : ref) + (read?.length ? '' : '\nTime for today’s reading')
 
     try {
       await webpush.sendNotification(s.subscription, JSON.stringify({ title: 'Verse of the Day', body }))
