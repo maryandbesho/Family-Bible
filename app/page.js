@@ -516,6 +516,7 @@ export default function HomePage() {
   // (wide screens) and the existing horizontal scrollable tab bar (narrow
   // / mobile screens).
   const [isWide, setIsWide] = useState(true)
+  const [showMore, setShowMore] = useState(false)
   useEffect(() => {
     const check = () => setIsWide(window.innerWidth >= 820)
     check()
@@ -687,8 +688,12 @@ export default function HomePage() {
   // Fetches a chapter's verse text from /api/bible and stores it in
   // chapterCache. Skips the fetch if we already have (or are already
   // fetching) that chapter in that language.
+  // Chapters already requested, so the same one is never downloaded in a loop.
+  const requestedChapters = useRef(new Set())
   const fetchChapter = useCallback((book, chapter, lang) => {
     const key = chapterCacheKey(book, chapter, lang)
+    if (requestedChapters.current.has(key)) return
+    requestedChapters.current.add(key)
     setChapterCache((cache) => {
       if (cache[key]) return cache // already loaded or loading
       return { ...cache, [key]: { verses: [], loading: true, error: null, copyright: null, dir: 'ltr' } }
@@ -698,12 +703,14 @@ export default function HomePage() {
       .then((res) => res.json())
       .then((data) => {
         if (data.error) {
+          requestedChapters.current.delete(key) // allow a later retry
           setChapterCache((cache) => ({ ...cache, [key]: { verses: [], loading: false, error: data.error, copyright: null, dir: 'ltr' } }))
         } else {
           setChapterCache((cache) => ({ ...cache, [key]: { verses: data.verses || [], loading: false, error: null, copyright: data.copyright || null, dir: data.dir || 'ltr' } }))
         }
       })
       .catch((err) => {
+        requestedChapters.current.delete(key)
         setChapterCache((cache) => ({ ...cache, [key]: { verses: [], loading: false, error: String(err), copyright: null, dir: 'ltr' } }))
       })
     // otVersion is listed so every effect that depends on fetchChapter
@@ -807,6 +814,7 @@ export default function HomePage() {
   // nothing resets them.
   function openTab(key) {
     if (key === 'read' && tab !== 'read') { setReadStage('books'); setBrowserSelectedBook(null) }
+    setShowMore(false)
     setTab(key)
   }
 
@@ -839,7 +847,8 @@ export default function HomePage() {
     const card = dueMemoryVerses[studyIndex]
     if (!card) return
     fetchChapter(card.book, card.chapter, bibleLang)
-  }, [tab, studyIndex, dueMemoryVerses, bibleLang, fetchChapter])
+    // Keyed on the card's id: the due list is a new array on every render.
+  }, [tab, studyIndex, dueMemoryVerses[studyIndex]?.id, bibleLang, fetchChapter])
 
   // Draws a fresh set of blanked-out words for the active card, once its
   // text is available. Runs again whenever the card itself changes (by id)
@@ -2683,6 +2692,19 @@ export default function HomePage() {
   // reachable so the toggle can be turned back off.
   const KID_MODE_TABS = ['home', 'read', 'memorize', 'prayers', 'map', 'settings']
   const visibleNavTabs = kidMode ? ALL_NAV_TABS.filter((t) => KID_MODE_TABS.includes(t.key)) : ALL_NAV_TABS
+  // Phone bottom bar: four main tabs, everything else under More.
+  const BOTTOM_KEYS = ['home', 'read', 'meditation', 'prayers']
+  const BOTTOM_ICONS = { home: '🏠', read: '📖', meditation: '🕊️', prayers: '🙏', characters: '👥', map: '🗺️', themes: '🏷️', memorize: '📇', settings: '⚙️' }
+  const bottomTabs = visibleNavTabs.filter((t) => BOTTOM_KEYS.includes(t.key))
+  const moreTabs = visibleNavTabs.filter((t) => !BOTTOM_KEYS.includes(t.key))
+  const moreActive = showMore || moreTabs.some((t) => t.key === tab)
+  const bottomButton = (key, label, icon, active, onClick) => (
+    <button key={key} onClick={onClick}
+      style={{ flex: 1, minWidth: 0, cursor: 'pointer', background: 'none', border: 'none', padding: '8px 2px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 11, fontWeight: active ? 700 : 400, color: active ? themePalette.text : themePalette.textMuted, borderTop: active ? `3px solid ${resolvedAccent}` : '3px solid transparent' }}>
+      <span style={{ fontSize: 20 }}>{icon}</span>
+      <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
+    </button>
+  )
   const navGroupOrder = ['Today', 'Family & Faith', 'App']
   const navGroups = navGroupOrder
     .map((g) => ({ label: g, tabs: visibleNavTabs.filter((t) => t.group === g) }))
@@ -2691,7 +2713,7 @@ export default function HomePage() {
   return (
     <div style={{ minHeight: '100vh', background: themePalette.bg, color: themePalette.text, fontFamily: "'Inter', system-ui, sans-serif" }}>
       <style>{FONT_IMPORT_CSS}</style>
-      <div style={{ maxWidth: splitOn ? 1000 : (isWide ? 880 : 640), margin: '0 auto', padding: '32px 24px 64px', zoom: fontScale }}>
+      <div style={{ maxWidth: splitOn ? 1000 : (isWide ? 880 : 640), margin: '0 auto', padding: isWide ? '32px 24px 64px' : '32px 24px 120px', zoom: fontScale }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 24, paddingBottom: 16, borderBottom: `1px solid ${themePalette.border}` }}>
         <div>
           <div style={{ fontSize: 11, letterSpacing: '0.14em', textTransform: 'uppercase', color: themePalette.textMuted, marginBottom: 4 }}>
@@ -2703,22 +2725,6 @@ export default function HomePage() {
         </div>
         <button onClick={signOut} style={{ fontSize: 13, cursor: 'pointer', background: 'none', border: 'none', color: themePalette.textMuted, textDecoration: 'underline' }}>Sign out</button>
       </div>
-
-      {!isWide && (
-        <div style={{ display: 'flex', gap: 2, marginBottom: 28, borderBottom: `1px solid ${themePalette.border}`, overflowX: 'auto' }}>
-          {visibleNavTabs.map((navTab) => (
-            <button key={navTab.key} onClick={() => openTab(navTab.key)}
-              style={{
-                cursor: 'pointer', padding: '10px 14px', background: 'none', border: 'none',
-                borderBottom: tab === navTab.key ? `2px solid ${resolvedAccent}` : '2px solid transparent',
-                fontWeight: tab === navTab.key ? 600 : 400, fontSize: 14, whiteSpace: 'nowrap',
-                color: tab === navTab.key ? themePalette.text : themePalette.textMuted,
-              }}>
-              {navTab.label}
-            </button>
-          ))}
-        </div>
-      )}
 
       <div style={{ display: 'flex', gap: 32, alignItems: 'flex-start' }}>
       {isWide && (
@@ -4301,6 +4307,25 @@ export default function HomePage() {
       </div>
       </div>
       </div>
+
+      {!isWide && (
+        <>
+          {showMore && (
+            <div onClick={() => setShowMore(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 900 }} />
+          )}
+          <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 901, background: themePalette.surface, borderTop: `1px solid ${themePalette.border}`, paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+            {showMore && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, padding: 12, borderBottom: `1px solid ${themePalette.border}` }}>
+                {moreTabs.map((t) => bottomButton(t.key, t.label, BOTTOM_ICONS[t.key], tab === t.key, () => openTab(t.key)))}
+              </div>
+            )}
+            <div style={{ display: 'flex' }}>
+              {bottomTabs.map((t) => bottomButton(t.key, t.label, BOTTOM_ICONS[t.key], !showMore && tab === t.key, () => openTab(t.key)))}
+              {bottomButton('more', 'More', '☰', moreActive, () => setShowMore((v) => !v))}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }
