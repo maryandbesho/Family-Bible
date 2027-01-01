@@ -3391,7 +3391,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {tab === 'meditation' && <MeditationTab onStart={() => setGuided(true)} refresh={reflectionsVersion} />}
+      {tab === 'meditation' && <MeditationTab onStart={() => setGuided(true)} refresh={reflectionsVersion} notes={notes} userId={user?.id} onDeleteNote={deleteNote} />}
 
       {tab === 'prayers' && (
         <div>
