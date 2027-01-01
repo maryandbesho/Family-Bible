@@ -66,7 +66,7 @@ export async function POST() {
     let n = 0
     for (const s of subs) {
       try {
-        await webpush.sendNotification(s.subscription, JSON.stringify({ title: a.title, body: a.body }))
+        await webpush.sendNotification(s.subscription, JSON.stringify({ title: a.title, body: a.body, url: a.link ? `/?${a.link}` : '/' }))
         n++
       } catch (e) {
         if (e.statusCode === 404 || e.statusCode === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint)
