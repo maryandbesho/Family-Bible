@@ -8,6 +8,7 @@ import Reminders from './Reminders'
 import StudyNotesSettings, { OsbNote } from './StudyNotes'
 import { VERSE_OF_DAY } from '@/lib/verseOfDay'
 import Listen from './Listen'
+import SendNotification from './SendNotification'
 
 // All 66 books of the Protestant canon, with their USFM code (used to
 // talk to the /api/bible route) and total chapter count (used to build
@@ -797,15 +798,13 @@ export default function HomePage() {
     return () => clearInterval(interval)
   }, [reminderNotifyOn, readingLog, reminderFiredToday])
 
-  // Read tab always lands on the books browser first (per Mary's request);
-  // reset out of a mid-read state whenever the Read tab is (re)entered.
-  useEffect(() => {
-    if (tab === 'read') {
-      if (keepReadStage.current) { keepReadStage.current = false; return }
-      setReadStage('books')
-      setBrowserSelectedBook(null)
-    }
-  }, [tab])
+  // Tapping the Read tab always lands on the books browser first (per Mary's
+  // request). Buttons that jump straight to a verse use setTab directly, so
+  // nothing resets them.
+  function openTab(key) {
+    if (key === 'read' && tab !== 'read') { setReadStage('books'); setBrowserSelectedBook(null) }
+    setTab(key)
+  }
 
   // Verse memorization: cards due today, oldest-due first. Recomputed
   // every render from memoryVerses state (same pattern as activityFeed).
@@ -2688,7 +2687,7 @@ export default function HomePage() {
       {!isWide && (
         <div style={{ display: 'flex', gap: 2, marginBottom: 28, borderBottom: `1px solid ${themePalette.border}`, overflowX: 'auto' }}>
           {visibleNavTabs.map((navTab) => (
-            <button key={navTab.key} onClick={() => setTab(navTab.key)}
+            <button key={navTab.key} onClick={() => openTab(navTab.key)}
               style={{
                 cursor: 'pointer', padding: '10px 14px', background: 'none', border: 'none',
                 borderBottom: tab === navTab.key ? `2px solid ${resolvedAccent}` : '2px solid transparent',
@@ -2711,7 +2710,7 @@ export default function HomePage() {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {group.tabs.map((navTab) => (
-                  <button key={navTab.key} onClick={() => setTab(navTab.key)}
+                  <button key={navTab.key} onClick={() => openTab(navTab.key)}
                     style={{
                       cursor: 'pointer', textAlign: 'left', padding: '8px 10px', borderRadius: 8, border: 'none',
                       background: tab === navTab.key ? themePalette.chip : 'transparent',
@@ -2736,7 +2735,7 @@ export default function HomePage() {
               background: themePalette.chip, border: `1px solid ${themePalette.border}`, borderRadius: 10, padding: '12px 16px', marginBottom: 20,
             }}>
               <span style={{ fontSize: 13 }}>📅 You haven't read today yet.</span>
-              <button onClick={() => setTab('read')}
+              <button onClick={() => openTab('read')}
                 style={{ cursor: 'pointer', fontSize: 13, padding: '6px 14px', borderRadius: 8, border: 'none', background: resolvedAccent, color: resolvedOnAccent }}>
                 Go read →
               </button>
@@ -4092,6 +4091,7 @@ export default function HomePage() {
         <div style={{ maxWidth: 480 }}>
           <Reminders />
           <StudyNotesSettings />
+          <SendNotification />
           <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 18, margin: '0 0 4px', color: themePalette.text }}>Backup your data</h3>
           <p style={{ fontSize: 13, color: themePalette.textMuted, margin: '0 0 12px' }}>
             Download a personal backup file, or restore one on this account. Import only adds what's missing - it never changes or deletes anything already here.

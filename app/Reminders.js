@@ -59,7 +59,8 @@ export default function Reminders() {
 
   return (
     <div style={{ marginBottom: 24 }}>
-      <h3 style={{ fontSize: 18, margin: '0 0 8px' }}>Daily Verse of the Day + reading reminder</h3>
+      <h3 style={{ fontSize: 18, margin: '0 0 8px' }}>Notifications</h3>
+      <p style={{ fontSize: 13, margin: '0 0 8px' }}>A daily Verse of the Day and reading reminder, plus occasional family announcements.</p>
       <input type="time" value={time} onChange={(e) => setTime(e.target.value)} style={{ padding: 8, marginRight: 8 }} />
       <button onClick={save} style={{ padding: '8px 14px', marginRight: 8 }}>{on ? 'Update time' : 'Turn on'}</button>
       {on && <button onClick={turnOff} style={{ padding: '8px 14px' }}>Turn off</button>}
