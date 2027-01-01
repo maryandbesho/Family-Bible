@@ -9,6 +9,8 @@ import StudyNotesSettings, { OsbNote } from './StudyNotes'
 import { VERSE_OF_DAY } from '@/lib/verseOfDay'
 import Listen from './Listen'
 import SendNotification from './SendNotification'
+import GuidedReflection from './GuidedReflection'
+import MeditationTab from './MeditationTab'
 
 // All 66 books of the Protestant canon, with their USFM code (used to
 // talk to the /api/bible route) and total chapter count (used to build
@@ -399,6 +401,8 @@ export default function HomePage() {
   // 'prayer' -> 'review' -> saved (closes). Answers become one note under
   // the verse; a non-empty prayer answer also becomes a linked prayer.
   const [meditationOn, setMeditationOn] = useState(false)
+  const [reflectionsVersion, setReflectionsVersion] = useState(0)
+  const [guided, setGuided] = useState(false) // verse-free guided reflection (New Year)
   const [meditationTarget, setMeditationTarget] = useState(null) // { book, chapter, verse, text }
   const [meditationStep, setMeditationStep] = useState('read')
   const [meditationAnswers, setMeditationAnswers] = useState({ standsOut: '', apply: '', prayer: '' })
@@ -1491,6 +1495,16 @@ export default function HomePage() {
 
   // --- Meditation mode ---
 
+  // A notification can open the guided reflection (?meditate=newyear).
+  useEffect(() => {
+    const check = (url) => { try { if (new URL(url, location.origin).searchParams.get('meditate')) setGuided(true) } catch (e) {} }
+    check(location.href)
+    if (new URLSearchParams(location.search).get('meditate')) history.replaceState(null, '', '/')
+    const onMsg = (e) => e.data?.open && check(e.data.open)
+    navigator.serviceWorker?.addEventListener('message', onMsg)
+    return () => navigator.serviceWorker?.removeEventListener('message', onMsg)
+  }, [])
+
   function startMeditation(book, chapter, verseNum, verseText) {
     setMeditationTarget({ book, chapter, verse: verseNum, text: verseText })
     setMeditationAnswers({ standsOut: '', apply: '', prayer: '' })
@@ -2415,6 +2429,11 @@ export default function HomePage() {
 
   if (loading) return <div style={{ padding: 40 }}>Loading...</div>
 
+  if (guided) {
+    return <GuidedReflection themePalette={themePalette} fontScale={fontScale} user={user} familyId={profile?.family_id}
+      onPrayerSaved={(d) => setPrayers((p) => [d, ...p])} onSaved={() => { setReflectionsVersion((v) => v + 1); setTab('meditation') }} onExit={() => setGuided(false)} />
+  }
+
   if (meditationOn && meditationTarget) {
     const stepIndex = meditationSteps.indexOf(meditationStep)
     const mm = String(Math.floor(meditationPauseLeft / 60)).padStart(2, '0')
@@ -2652,6 +2671,7 @@ export default function HomePage() {
   const ALL_NAV_TABS = [
     { key: 'home', label: 'Home', group: 'Today' },
     { key: 'read', label: 'Read', group: 'Today' },
+    { key: 'meditation', label: 'Meditate', group: 'Today' },
     { key: 'prayers', label: `Prayers${prayers.filter((p) => !p.is_answered).length > 0 ? ` (${prayers.filter((p) => !p.is_answered).length})` : ''}`, group: 'Family & Faith' },
     { key: 'characters', label: 'Characters', group: 'Family & Faith' },
     { key: 'map', label: 'Map', group: 'Family & Faith' },
@@ -2678,7 +2698,7 @@ export default function HomePage() {
             Family Bible{kidMode ? ' · Kid Mode' : ''}
           </div>
           <h1 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 26, margin: 0, fontWeight: 600, color: themePalette.text }}>
-            {tab === 'home' ? 'Home' : tab === 'read' ? (showReadSearch ? 'Search' : 'Reading') : tab === 'memorize' ? 'Memorize' : tab === 'prayers' ? 'Prayer List' : tab === 'themes' ? 'Themes' : tab === 'characters' ? 'Characters' : tab === 'map' ? 'Bible Map' : 'Settings'}
+            {tab === 'home' ? 'Home' : tab === 'read' ? (showReadSearch ? 'Search' : 'Reading') : tab === 'memorize' ? 'Memorize' : tab === 'prayers' ? 'Prayer List' : tab === 'meditation' ? 'Meditate' : tab === 'themes' ? 'Themes' : tab === 'characters' ? 'Characters' : tab === 'map' ? 'Bible Map' : 'Settings'}
           </h1>
         </div>
         <button onClick={signOut} style={{ fontSize: 13, cursor: 'pointer', background: 'none', border: 'none', color: themePalette.textMuted, textDecoration: 'underline' }}>Sign out</button>
@@ -3364,6 +3384,8 @@ export default function HomePage() {
           </div>
         </div>
       )}
+
+      {tab === 'meditation' && <MeditationTab onStart={() => setGuided(true)} refresh={reflectionsVersion} />}
 
       {tab === 'prayers' && (
         <div>
@@ -4089,6 +4111,7 @@ export default function HomePage() {
 
       {tab === 'settings' && (
         <div style={{ maxWidth: 480 }}>
+          <button onClick={() => setGuided(true)} style={{ padding: '8px 14px', marginBottom: 24 }}>🙏 Start the year-end reflection</button>
           <Reminders />
           <StudyNotesSettings />
           <SendNotification />
