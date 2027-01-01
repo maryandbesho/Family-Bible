@@ -1533,6 +1533,13 @@ export default function HomePage() {
     }
   }
 
+  // Goes to the previous prompt, skipping over the quiet pause. Answers are kept.
+  function meditationBack() {
+    let i = meditationSteps.indexOf(meditationStep) - 1
+    if (meditationSteps[i] === 'pause') i -= 1
+    if (i >= 0) setMeditationStep(meditationSteps[i])
+  }
+
   function meditationNext() {
     const i = meditationSteps.indexOf(meditationStep)
     if (i < meditationSteps.length - 1) setMeditationStep(meditationSteps[i + 1])
@@ -2541,6 +2548,12 @@ export default function HomePage() {
                 {meditationSaving ? 'Saving...' : 'Save & Finish'}
               </button>
             </>
+          )}
+
+          {meditationStep !== 'read' && (
+            <button onClick={meditationBack} style={{ display: 'block', margin: '16px auto 0', fontSize: 14, cursor: 'pointer', padding: '8px 16px', background: 'none', border: 'none', color: themePalette.textMuted }}>
+              ‹ Back
+            </button>
           )}
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 28 }}>

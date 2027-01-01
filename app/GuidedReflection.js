@@ -29,6 +29,11 @@ export default function GuidedReflection({ themePalette, fontScale, accent, user
   const [busy, setBusy] = useState(false)
   const idx = steps.indexOf(step)
   const next = () => idx < steps.length - 1 && setStep(steps[idx + 1])
+  const back = () => {
+    let i = idx - 1
+    if (steps[i] === 'pause') i -= 1
+    if (i >= 0) setStep(steps[i])
+  }
   const set = (k, v) => setAnswers((a) => ({ ...a, [k]: v }))
 
   useEffect(() => {
@@ -118,6 +123,10 @@ export default function GuidedReflection({ themePalette, fontScale, accent, user
           </div>
           <button onClick={finish} disabled={busy} style={btn}>{busy ? 'Saving...' : 'Save & Finish'}</button>
         </>)}
+
+        {step !== 'read' && (
+          <button onClick={back} style={{ display: 'block', margin: '16px auto 0', fontSize: 14, cursor: 'pointer', padding: '8px 16px', background: 'none', border: 'none', color: themePalette.text, opacity: 0.7 }}>‹ Back</button>
+        )}
 
         <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 28 }}>
           {steps.map((s, i) => (
