@@ -10,6 +10,7 @@ export default function SendNotification() {
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [when, setWhen] = useState('')
+  const [link, setLink] = useState('')
   const [armed, setArmed] = useState(false)
   const [recent, setRecent] = useState([])
   const [msg, setMsg] = useState('')
@@ -27,11 +28,11 @@ export default function SendNotification() {
     if (!title.trim() || !body.trim()) { setMsg('Add a title and a message.'); setArmed(false); return }
     if (!armed) { setArmed(true); setMsg(''); return }
     const { error } = await supabase.from('announcements').insert({
-      title: title.trim(), body: body.trim(), send_at: when ? new Date(when).toISOString() : new Date().toISOString(),
+      title: title.trim(), body: body.trim(), link: link || null, send_at: when ? new Date(when).toISOString() : new Date().toISOString(),
     })
     setArmed(false)
     if (error) { setMsg(error.message); return }
-    setTitle(''); setBody(''); setWhen('')
+    setTitle(''); setBody(''); setWhen(''); setLink('')
     setMsg('Queued. It goes out within about 15 minutes of the send time.')
     load()
   }
@@ -44,6 +45,12 @@ export default function SendNotification() {
       <textarea style={{ ...box, minHeight: 90 }} placeholder="Message" value={body} maxLength={300} onChange={(e) => { setBody(e.target.value); setArmed(false) }} />
       <label style={{ fontSize: 13 }}>Send at (leave empty to send now)
         <input type="datetime-local" style={box} value={when} onChange={(e) => { setWhen(e.target.value); setArmed(false) }} />
+      </label>
+      <label style={{ fontSize: 13 }}>When tapped, open
+        <select style={box} value={link} onChange={(e) => { setLink(e.target.value); setArmed(false) }}>
+          <option value="">The app (Home)</option>
+          <option value="meditate=newyear">The year-end reflection</option>
+        </select>
       </label>
       <button onClick={send} style={{ padding: '8px 14px' }}>{armed ? 'Tap again to send to everyone' : 'Send'}</button>
       {msg && <p style={{ fontSize: 13 }}>{msg}</p>}
