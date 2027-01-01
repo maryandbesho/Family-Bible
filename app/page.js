@@ -965,6 +965,13 @@ export default function HomePage() {
     }
   }
 
+  async function editNote(noteId, text) {
+    const { data, error } = await supabase.from('notes').update({ text }).eq('id', noteId).select().single()
+    if (error) { alert('Could not save your changes: ' + error.message); return false }
+    setNotes((n) => n.map((note) => (note.id === noteId ? data : note)))
+    return true
+  }
+
   async function deleteNote(noteId) {
     if (!confirm('Delete this note?')) return
     const { error } = await supabase.from('notes').delete().eq('id', noteId)
@@ -3404,7 +3411,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {tab === 'meditation' && <MeditationTab onStart={() => setGuided(true)} refresh={reflectionsVersion} notes={notes} userId={user?.id} onDeleteNote={deleteNote} />}
+      {tab === 'meditation' && <MeditationTab onStart={() => setGuided(true)} refresh={reflectionsVersion} notes={notes} userId={user?.id} onDeleteNote={deleteNote} onEditNote={editNote} />}
 
       {tab === 'prayers' && (
         <div>
