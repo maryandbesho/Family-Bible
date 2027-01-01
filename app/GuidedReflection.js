@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
 // A year-end reflection that isn't tied to any verse. It is saved in the
@@ -17,17 +17,32 @@ const QUESTIONS = [
   'Who do you want to thank, forgive, or make peace with?',
   'What would you like to change about this next year?',
   `What are you hoping and praying for in ${NEXT}? Is there one word or theme you want for the year?`,
-  'Take a moment to pray. Write your prayer here if you like.',
 ]
-const PRAYER_Q = QUESTIONS.length - 1
+const PRAYER_Q = QUESTIONS.length // the prayer is the last answer
 
-export default function GuidedReflection({ themePalette, fontScale, user, familyId, onPrayerSaved, onSaved, onExit }) {
+export default function GuidedReflection({ themePalette, fontScale, accent, user, familyId, onPrayerSaved, onSaved, onExit }) {
+  // Same flow as a verse meditation: read, quiet pause, one step per question, review, save.
+  const steps = ['read', 'pause', ...QUESTIONS.map((_, i) => `q${i}`), 'prayer', 'review']
+  const [step, setStep] = useState('read')
   const [answers, setAnswers] = useState({})
+  const [left, setLeft] = useState(45)
   const [busy, setBusy] = useState(false)
+  const idx = steps.indexOf(step)
+  const next = () => idx < steps.length - 1 && setStep(steps[idx + 1])
+  const set = (k, v) => setAnswers((a) => ({ ...a, [k]: v }))
+
+  useEffect(() => {
+    if (step !== 'pause') return
+    if (left <= 0) { next(); return }
+    const t = setTimeout(() => setLeft((s) => s - 1), 1000)
+    return () => clearTimeout(t)
+  }, [step, left])
+
+  const labels = [...QUESTIONS, 'Take a moment to pray']
 
   async function finish() {
     setBusy(true)
-    const list = QUESTIONS.map((q, i) => ({ q, a: (answers[i] || '').trim() })).filter((x) => x.a)
+    const list = labels.map((q, i) => ({ q, a: (answers[i] || '').trim() })).filter((x) => x.a)
     try {
       const supabase = createClient()
       if (list.length) {
@@ -50,24 +65,65 @@ export default function GuidedReflection({ themePalette, fontScale, user, family
     onExit()
   }
 
+  const mm = String(Math.floor(left / 60)).padStart(2, '0')
+  const ss = String(left % 60).padStart(2, '0')
+  const btn = { fontSize: 14, cursor: 'pointer', padding: '8px 20px' }
+  const area = { width: '100%', minHeight: 100, boxSizing: 'border-box', fontSize: 14, padding: 10, marginBottom: 16 }
+  const qi = step.startsWith('q') ? Number(step.slice(1)) : null
+
   return (
     <div style={{
       position: 'fixed', inset: 0, background: themePalette.bg, color: themePalette.text, zIndex: 1000, overflowY: 'auto',
-      padding: '56px 24px 40px', boxSizing: 'border-box', fontFamily: "'Inter', system-ui, sans-serif", zoom: fontScale,
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+      padding: 24, boxSizing: 'border-box', textAlign: 'center', fontFamily: "'Inter', system-ui, sans-serif", zoom: fontScale,
     }}>
-      <button onClick={onExit} style={{ position: 'fixed', top: 16, right: 20, fontSize: 13, cursor: 'pointer', background: 'none', border: 'none', opacity: 0.6 }}>✕ Close</button>
-      <div style={{ maxWidth: 520, margin: '0 auto' }}>
-        <p style={{ fontSize: 20, lineHeight: 1.6, fontFamily: "'Lora', Georgia, serif", marginBottom: 28 }}>{INTRO}</p>
-        {QUESTIONS.map((q, i) => (
-          <div key={i} style={{ marginBottom: 22 }}>
-            <p style={{ fontSize: 17, lineHeight: 1.5, fontFamily: "'Lora', Georgia, serif", margin: '0 0 6px' }}>{i + 1}. {q}</p>
-            <textarea value={answers[i] || ''} onChange={(e) => setAnswers({ ...answers, [i]: e.target.value })}
-              placeholder="Write here (optional)" style={{ width: '100%', boxSizing: 'border-box', minHeight: 80, padding: 10, fontSize: 16 }} />
-            {i === PRAYER_Q && <p style={{ fontSize: 12, opacity: 0.6, margin: '4px 0 0' }}>Saved in the Meditate tab and added to your Prayer list when you finish.</p>}
+      <button onClick={onExit} style={{ position: 'absolute', top: 16, right: 20, fontSize: 13, cursor: 'pointer', background: 'none', border: 'none', opacity: 0.6 }}>✕ Exit</button>
+      <div style={{ maxWidth: 480, width: '100%' }}>
+        <p style={{ fontSize: 12, letterSpacing: 1, opacity: 0.5, marginBottom: 4 }}>YEAR-END REFLECTION</p>
+        <p style={{ fontSize: step === 'read' ? 22 : 16, lineHeight: 1.6, marginBottom: 28, fontFamily: "'Lora', Georgia, serif" }}>{INTRO}</p>
+
+        {step === 'read' && (<>
+          <p style={{ fontSize: 13, opacity: 0.6, marginBottom: 20 }}>Take a moment to read it slowly.<br />Consider turning on Do Not Disturb before you begin.</p>
+          <button onClick={next} style={btn}>Continue</button>
+        </>)}
+
+        {step === 'pause' && (<>
+          <p style={{ fontSize: 13, opacity: 0.6, marginBottom: 12 }}>Sit quietly with this past year for a moment...</p>
+          <p style={{ fontSize: 28, fontVariantNumeric: 'tabular-nums', marginBottom: 20 }}>{mm}:{ss}</p>
+          <button onClick={next} style={{ fontSize: 13, cursor: 'pointer', background: 'none', border: 'none', textDecoration: 'underline', opacity: 0.7 }}>Skip ahead</button>
+        </>)}
+
+        {qi !== null && (<>
+          <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 12 }}>{QUESTIONS[qi]}</p>
+          <textarea value={answers[qi] || ''} onChange={(e) => set(qi, e.target.value)} autoFocus placeholder="Write freely..." style={area} />
+          <button onClick={next} style={btn}>Next</button>
+        </>)}
+
+        {step === 'prayer' && (<>
+          <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>Take a moment to pray</p>
+          <p style={{ fontSize: 12, opacity: 0.6, marginBottom: 12 }}>This will be saved in your Meditate tab and added to your Prayer List.</p>
+          <textarea value={answers[PRAYER_Q] || ''} onChange={(e) => set(PRAYER_Q, e.target.value)} autoFocus placeholder="Lord, thank You for..." style={area} />
+          <button onClick={next} style={btn}>Next</button>
+        </>)}
+
+        {step === 'review' && (<>
+          <p style={{ fontSize: 15, fontWeight: 600, marginBottom: 12 }}>Review before saving</p>
+          <div style={{ textAlign: 'left', fontSize: 13, marginBottom: 16 }}>
+            {labels.map((q, i) => (
+              <div key={i}>
+                <label style={{ display: 'block', fontWeight: 600, marginBottom: 4, marginTop: 10 }}>{q}</label>
+                <textarea value={answers[i] || ''} onChange={(e) => set(i, e.target.value)} style={{ width: '100%', minHeight: 60, boxSizing: 'border-box', fontSize: 13, padding: 8 }} />
+              </div>
+            ))}
           </div>
-        ))}
-        <button onClick={finish} disabled={busy} style={{ fontSize: 15, cursor: 'pointer', padding: '10px 24px' }}>{busy ? 'Saving…' : 'Finish and save'}</button>
-        <p style={{ fontSize: 12, opacity: 0.6, marginTop: 12 }}>Only you can see your reflections.</p>
+          <button onClick={finish} disabled={busy} style={btn}>{busy ? 'Saving...' : 'Save & Finish'}</button>
+        </>)}
+
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginTop: 28 }}>
+          {steps.map((s, i) => (
+            <span key={s} style={{ width: 6, height: 6, borderRadius: '50%', background: i <= idx ? accent : themePalette.hairline }} />
+          ))}
+        </div>
       </div>
     </div>
   )

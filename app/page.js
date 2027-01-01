@@ -2430,7 +2430,7 @@ export default function HomePage() {
   if (loading) return <div style={{ padding: 40 }}>Loading...</div>
 
   if (guided) {
-    return <GuidedReflection themePalette={themePalette} fontScale={fontScale} user={user} familyId={profile?.family_id}
+    return <GuidedReflection themePalette={themePalette} fontScale={fontScale} accent={resolvedAccent} user={user} familyId={profile?.family_id}
       onPrayerSaved={(d) => setPrayers((p) => [d, ...p])} onSaved={() => { setReflectionsVersion((v) => v + 1); setTab('meditation') }} onExit={() => setGuided(false)} />
   }
 
