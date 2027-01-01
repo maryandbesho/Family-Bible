@@ -57,5 +57,23 @@ export async function POST() {
       if (e.statusCode === 404 || e.statusCode === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint)
     }
   }
+  // Messages the admin queued from Settings, sent to every device with notifications on.
+  const nowIso = new Date().toISOString()
+  const { data: due } = await db.from('announcements').select('*').is('sent_at', null).lte('send_at', nowIso)
+  for (const a of due || []) {
+    const { data: claimed } = await db.from('announcements').update({ sent_at: nowIso }).eq('id', a.id).is('sent_at', null).select('id')
+    if (!claimed?.length) continue
+    let n = 0
+    for (const s of subs) {
+      try {
+        await webpush.sendNotification(s.subscription, JSON.stringify({ title: a.title, body: a.body }))
+        n++
+      } catch (e) {
+        if (e.statusCode === 404 || e.statusCode === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint)
+      }
+    }
+    await db.from('announcements').update({ sent_count: n }).eq('id', a.id)
+  }
+
   return NextResponse.json({ sent })
 }
