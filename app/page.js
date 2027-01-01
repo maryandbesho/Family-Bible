@@ -11,6 +11,8 @@ import Listen from './Listen'
 import SendNotification from './SendNotification'
 import GuidedReflection from './GuidedReflection'
 import MeditationTab from './MeditationTab'
+import BlessingsTab from './BlessingsTab'
+import PrayerMode from './PrayerMode'
 
 // All 66 books of the Protestant canon, with their USFM code (used to
 // talk to the /api/bible route) and total chapter count (used to build
@@ -430,6 +432,8 @@ export default function HomePage() {
   // Prayer list
   const [prayers, setPrayers] = useState([])
   const [showAnswered, setShowAnswered] = useState(false)
+  const [prayerIsRequest, setPrayerIsRequest] = useState(true) // this form adds requests; prayers happen in prayer mode
+  const [praying, setPraying] = useState(false)
   const [prayerTitle, setPrayerTitle] = useState('')
   const [prayerDetails, setPrayerDetails] = useState('')
   const [prayerCategory, setPrayerCategory] = useState('Family')
@@ -1591,6 +1595,7 @@ export default function HomePage() {
           user_id: user.id,
           family_id: profile?.family_id || null,
           title: `${meditationTarget.book} ${meditationTarget.chapter}:${meditationTarget.verse}`,
+          is_request: false,
           details: prayer.trim(),
           category: 'Other',
           is_shared: false,
@@ -1649,13 +1654,14 @@ export default function HomePage() {
   }
 
   async function addPrayer() {
-    if (!prayerTitle.trim() || !user) return
+    if (!user || (prayerIsRequest ? !prayerTitle.trim() : !prayerTitle.trim() && !prayerDetails.trim())) return
     setSavingPrayer(true)
     try {
       const payload = {
         user_id: user.id,
         family_id: profile?.family_id || null,
-        title: prayerTitle.trim(),
+        title: prayerTitle.trim() || 'My prayer',
+        is_request: prayerIsRequest,
         details: prayerDetails.trim() || null,
         category: prayerCategory,
         is_shared: prayerShared,
@@ -1964,7 +1970,7 @@ export default function HomePage() {
       if (newPrayers.length > 0) {
         const rows = newPrayers.map((p) => ({
           user_id: user.id, family_id: p.is_shared ? (profile?.family_id || null) : null,
-          title: p.title, details: p.details || null, category: p.category || 'Other', is_shared: !!p.is_shared,
+          title: p.title, is_request: p.is_request !== false, details: p.details || null, category: p.category || 'Other', is_shared: !!p.is_shared,
           verse_book: p.verse_book || null, verse_chapter: p.verse_chapter || null, verse_verse: p.verse_verse || null,
         }))
         const { data, error } = await supabase.from('prayers').insert(rows).select()
@@ -2457,6 +2463,12 @@ export default function HomePage() {
       onPrayerSaved={(d) => setPrayers((p) => [d, ...p])} onSaved={() => { setReflectionsVersion((v) => v + 1); setTab('meditation') }} onExit={() => setGuided(false)} />
   }
 
+  if (praying) {
+    return <PrayerMode themePalette={themePalette} accent={resolvedAccent} onAccent={resolvedOnAccent} user={user} familyId={profile?.family_id}
+      requests={prayers.filter((p) => p.user_id === user.id && p.is_request && !p.is_answered)} categories={allPrayerCategories}
+      onAddCategory={addCustomCategory} onPrayerSaved={(d) => setPrayers((p) => [d, ...p])} onExit={() => setPraying(false)} />
+  }
+
   if (meditationOn && meditationTarget) {
     const stepIndex = meditationSteps.indexOf(meditationStep)
     const mm = String(Math.floor(meditationPauseLeft / 60)).padStart(2, '0')
@@ -2701,7 +2713,8 @@ export default function HomePage() {
     { key: 'home', label: 'Home', group: 'Today' },
     { key: 'read', label: 'Read', group: 'Today' },
     { key: 'meditation', label: 'Meditate', group: 'Today' },
-    { key: 'prayers', label: `Prayers${prayers.filter((p) => !p.is_answered).length > 0 ? ` (${prayers.filter((p) => !p.is_answered).length})` : ''}`, group: 'Family & Faith' },
+    { key: 'prayers', label: `Prayers${prayers.filter((p) => p.is_request && !p.is_answered).length > 0 ? ` (${prayers.filter((p) => p.is_request && !p.is_answered).length})` : ''}`, group: 'Family & Faith' },
+    { key: 'blessings', label: 'Blessings', group: 'Family & Faith' },
     { key: 'characters', label: 'Characters', group: 'Family & Faith' },
     { key: 'map', label: 'Map', group: 'Family & Faith' },
     { key: 'themes', label: 'Themes', group: 'Family & Faith' },
@@ -2714,7 +2727,7 @@ export default function HomePage() {
   const visibleNavTabs = kidMode ? ALL_NAV_TABS.filter((t) => KID_MODE_TABS.includes(t.key)) : ALL_NAV_TABS
   // Phone bottom bar: four main tabs, everything else under More.
   const BOTTOM_KEYS = ['home', 'read', 'meditation', 'prayers']
-  const BOTTOM_ICONS = { home: '🏠', read: '📖', meditation: '🕊️', prayers: '🙏', characters: '👥', map: '🗺️', themes: '🏷️', memorize: '📇', settings: '⚙️' }
+  const BOTTOM_ICONS = { home: '🏠', read: '📖', meditation: '🕊️', prayers: '🙏', characters: '👥', map: '🗺️', themes: '🏷️', memorize: '📇', settings: '⚙️', blessings: '✨' }
   const bottomTabs = visibleNavTabs.filter((t) => BOTTOM_KEYS.includes(t.key))
   const moreTabs = visibleNavTabs.filter((t) => !BOTTOM_KEYS.includes(t.key))
   const moreActive = showMore || moreTabs.some((t) => t.key === tab)
@@ -2740,7 +2753,7 @@ export default function HomePage() {
             Family Bible{kidMode ? ' · Kid Mode' : ''}
           </div>
           <h1 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 26, margin: 0, fontWeight: 600, color: themePalette.text }}>
-            {tab === 'home' ? 'Home' : tab === 'read' ? (showReadSearch ? 'Search' : 'Reading') : tab === 'memorize' ? 'Memorize' : tab === 'prayers' ? 'Prayer List' : tab === 'meditation' ? 'Meditate' : tab === 'themes' ? 'Themes' : tab === 'characters' ? 'Characters' : tab === 'map' ? 'Bible Map' : 'Settings'}
+            {tab === 'home' ? 'Home' : tab === 'read' ? (showReadSearch ? 'Search' : 'Reading') : tab === 'memorize' ? 'Memorize' : tab === 'prayers' ? 'Prayer List' : tab === 'meditation' ? 'Meditate' : tab === 'blessings' ? 'God’s Blessings' : tab === 'themes' ? 'Themes' : tab === 'characters' ? 'Characters' : tab === 'map' ? 'Bible Map' : 'Settings'}
           </h1>
         </div>
         <button onClick={signOut} style={{ fontSize: 13, cursor: 'pointer', background: 'none', border: 'none', color: themePalette.textMuted, textDecoration: 'underline' }}>Sign out</button>
@@ -3415,12 +3428,16 @@ export default function HomePage() {
 
       {tab === 'prayers' && (
         <div>
+          <button onClick={() => setPraying(true)}
+            style={{ width: '100%', cursor: 'pointer', padding: 18, marginBottom: 20, borderRadius: 16, border: 'none', background: resolvedAccent, color: resolvedOnAccent, fontSize: 17, fontWeight: 600 }}>
+            🙏 Enter prayer mode
+          </button>
           <div style={{ background: themePalette.surfaceAlt, borderRadius: 8, padding: 12, marginBottom: 20 }}>
-            <h3 style={{ fontSize: 14, margin: '0 0 8px' }}>Add a prayer</h3>
-            <input value={prayerTitle} onChange={(e) => setPrayerTitle(e.target.value)} placeholder="What are you praying for?"
+            <h3 style={{ fontSize: 14, margin: '0 0 8px' }}>Add a request</h3>
+            <input value={prayerTitle} onChange={(e) => setPrayerTitle(e.target.value)} placeholder={prayerIsRequest ? 'What are you asking God for?' : 'Title (optional)'}
               style={{ width: '100%', boxSizing: 'border-box', marginBottom: 6, padding: 6 }} />
-            <textarea value={prayerDetails} onChange={(e) => setPrayerDetails(e.target.value)} placeholder="Details (optional)"
-              style={{ width: '100%', minHeight: 40, boxSizing: 'border-box', marginBottom: 6, padding: 6 }} />
+            <textarea value={prayerDetails} onChange={(e) => setPrayerDetails(e.target.value)} placeholder={prayerIsRequest ? 'Details (optional)' : 'Write your prayer...'}
+              style={{ width: '100%', minHeight: prayerIsRequest ? 40 : 110, boxSizing: 'border-box', marginBottom: 6, padding: 6 }} />
 
             <div style={{ display: 'flex', gap: 8, marginBottom: 6, flexWrap: 'wrap', alignItems: 'center' }}>
               <select value={prayerCategory} onChange={(e) => setPrayerCategory(e.target.value)}>
@@ -3485,11 +3502,11 @@ export default function HomePage() {
             </button>
           </div>
 
-          <h3 style={{ fontSize: 15, margin: '0 0 8px' }}>Active</h3>
-          {prayers.filter((p) => !p.is_answered).length === 0 && (
-            <p style={{ fontSize: 13, opacity: 0.6 }}>No active prayers yet.</p>
+          <h3 style={{ fontSize: 15, margin: '0 0 8px' }}>Asking God for</h3>
+          {prayers.filter((p) => p.is_request && !p.is_answered).length === 0 && (
+            <p style={{ fontSize: 13, opacity: 0.6 }}>Nothing on your list yet.</p>
           )}
-          {prayers.filter((p) => !p.is_answered).map((p) => (
+          {prayers.filter((p) => p.is_request && !p.is_answered).map((p) => (
             <div key={p.id} style={{ fontSize: 13, marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${themePalette.hairline}` }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <strong>{p.title}</strong>
@@ -3517,11 +3534,27 @@ export default function HomePage() {
             </div>
           ))}
 
+          <h3 style={{ fontSize: 15, margin: '20px 0 8px' }}>My prayers</h3>
+          {prayers.filter((p) => !p.is_request).length === 0 && (
+            <p style={{ fontSize: 13, opacity: 0.6 }}>No prayers written yet.</p>
+          )}
+          {prayers.filter((p) => !p.is_request).map((p) => (
+            <div key={p.id} style={{ fontSize: 13, marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${themePalette.hairline}` }}>
+              <strong>{p.title}</strong>
+              {p.details && <div style={{ marginTop: 2, whiteSpace: 'pre-wrap' }}>{p.details}</div>}
+              {p.verse_book && <div style={{ fontSize: 11, opacity: 0.7, marginTop: 2 }}>📖 {p.verse_book} {p.verse_chapter}:{p.verse_verse}</div>}
+              <div style={{ fontSize: 11, opacity: 0.5, marginTop: 4 }}>{new Date(p.created_at).toLocaleDateString()}{p.is_shared ? ' · Family' : ''}</div>
+              {p.user_id === user.id && (
+                <button onClick={() => deletePrayer(p.id)} style={{ fontSize: 11, color: themePalette.danger, background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginTop: 6 }}>Delete</button>
+              )}
+            </div>
+          ))}
+
           <div style={{ marginTop: 20 }}>
             <button onClick={() => setShowAnswered((s) => !s)} style={{ fontSize: 13, cursor: 'pointer', background: 'none', border: 'none', textDecoration: 'underline' }}>
-              {showAnswered ? 'Hide' : 'Show'} answered prayers ({prayers.filter((p) => p.is_answered).length})
+              {showAnswered ? 'Hide' : 'Show'} answered prayers ({prayers.filter((p) => p.is_request && p.is_answered).length})
             </button>
-            {showAnswered && prayers.filter((p) => p.is_answered).map((p) => (
+            {showAnswered && prayers.filter((p) => p.is_request && p.is_answered).map((p) => (
               <div key={p.id} style={{ fontSize: 13, marginTop: 10, paddingBottom: 10, borderBottom: `1px solid ${themePalette.hairline}`, opacity: 0.75 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <strong>{p.title}</strong>
@@ -3542,6 +3575,8 @@ export default function HomePage() {
           </div>
         </div>
       )}
+
+      {tab === 'blessings' && <BlessingsTab />}
 
       {tab === 'themes' && (
         <div>
