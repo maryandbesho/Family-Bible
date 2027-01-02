@@ -20,6 +20,38 @@ async function verseText(v) {
   return texts[key]
 }
 
+// Which of this person's goals need a nudge today (dates are in their own time zone).
+// Monthly: 3 weeks since the last time. Weekly: from Thursday, if still behind.
+async function dueGoals(db, userId, today, timezone) {
+  const { data: goals } = await db.from('goals').select('*').eq('user_id', userId)
+  const ms = (d) => Date.parse(`${d}T00:00:00Z`)
+  const ago = (d) => Math.round((ms(today) - ms(d)) / 86400000)
+  const local = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(new Date(t))
+  const dow = new Date(ms(today)).getUTCDay()
+  const due = []
+  for (const g of goals || []) {
+    let dates = g.done_dates || []
+    if (g.kind === 'confession' || g.kind === 'communion') {
+      const { data } = await db.from(`${g.kind}_log`).select('log_date').eq('user_id', userId)
+      dates = (data || []).map((x) => x.log_date)
+    } else if (g.kind === 'prayer') {
+      const { data } = await db.from('prayers').select('created_at').eq('user_id', userId).eq('title', 'Time with God')
+      dates = dates.concat((data || []).map((x) => local(x.created_at)))
+    }
+    const told = g.last_notified && g.last_notified !== today ? ago(g.last_notified) : null
+    let need
+    if (g.period === 'month') {
+      const last = [...dates].sort().pop() || local(g.created_at)
+      need = ago(last) >= 21 && (told === null || told >= 7)
+    } else {
+      const n = new Set(dates.filter((d) => ago(d) >= 0 && ago(d) <= dow)).size
+      need = dow >= 4 && n < g.times && (told === null || told > dow)
+    }
+    if (need) due.push(g)
+  }
+  return due
+}
+
 // Called every 15 minutes by the database. Safe to call repeatedly:
 // each device is claimed for the day before anything is sent.
 export async function POST() {
@@ -55,6 +87,14 @@ export async function POST() {
       sent++
     } catch (e) {
       if (e.statusCode === 404 || e.statusCode === 410) await db.from('push_subscriptions').delete().eq('endpoint', s.endpoint)
+    }
+
+    for (const g of await dueGoals(db, s.user_id, today, s.timezone)) {
+      const message = g.period === 'month' ? 'It has been about 3 weeks. Plan to go this week.' : 'There is still time this week.'
+      try {
+        await webpush.sendNotification(s.subscription, JSON.stringify({ title: `Your goal: ${g.name}`, body: message }))
+        await db.from('goals').update({ last_notified: today }).eq('id', g.id)
+      } catch (e) { /* try again next time */ }
     }
   }
   // Messages the admin queued from Settings, sent to every device with notifications on.
