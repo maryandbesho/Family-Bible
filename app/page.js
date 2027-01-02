@@ -1066,8 +1066,8 @@ export default function HomePage() {
   }
 
   // --- Confession & communion logs (personal sacrament tracking) ---
-  async function logToday(kind) {
-    const { data, error } = await supabase.from(`${kind}_log`).insert({ user_id: user.id, log_date: toDateStr(new Date()), note: null }).select().single()
+  async function logDay(kind, date) {
+    const { data, error } = await supabase.from(`${kind}_log`).insert({ user_id: user.id, log_date: date || toDateStr(new Date()), note: null }).select().single()
     if (error) { alert('Could not save: ' + error.message); return }
     const add = (log) => [data, ...log].sort((a, b) => b.log_date.localeCompare(a.log_date))
     if (kind === 'confession') setConfessionLog(add)
@@ -2813,39 +2813,31 @@ export default function HomePage() {
 
       {tab === 'home' && (
         <div>
-          {!readToday && (
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
-              background: themePalette.chip, border: `1px solid ${themePalette.border}`, borderRadius: 10, padding: '12px 16px', marginBottom: 20,
-            }}>
-              <span style={{ fontSize: 13 }}>You haven't read today yet.</span>
-              <button onClick={() => openTab('read')}
-                style={{ cursor: 'pointer', fontSize: 13, padding: '6px 14px', borderRadius: 8, border: 'none', background: resolvedAccent, color: resolvedOnAccent }}>
-                Go read →
-              </button>
-            </div>
-          )}
+          <div style={{ textAlign: 'center', marginBottom: 20 }}>
+            <div style={{ fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', color: themePalette.textMuted }}>{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+            <div style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 26, marginTop: 6 }}>Peace be with you{profile?.display_name ? `, ${profile.display_name.split(' ')[0]}` : ''}</div>
+            <div style={{ width: 48, height: 2, background: '#B8924A', margin: '12px auto 0' }} />
+          </div>
 
-          <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>Verse of the Day</h3>
-            <div style={{ fontSize: 13, color: themePalette.textMuted, marginBottom: 8 }}>
-              {votd.book} {votd.chapter}:{votd.verse}
-            </div>
-            {votdVerseText ? (
-              <p style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 17, lineHeight: 1.6, margin: '0 0 14px' }}>
-                {votdVerseText}
-              </p>
-            ) : (
-              <p style={{ fontSize: 13, opacity: 0.6, margin: '0 0 14px' }}>Loading...</p>
-            )}
+          <div style={{ ...cardStyle, borderRadius: 20, padding: 24, textAlign: 'center', borderTop: '3px solid #B8924A' }}>
+            <div style={{ fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', color: '#B8924A', marginBottom: 12 }}>Verse of the Day</div>
+            <p style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 20, lineHeight: 1.6, margin: '0 0 12px' }}>{votdVerseText || 'Loading...'}</p>
+            <div style={{ fontSize: 13, color: themePalette.textMuted, marginBottom: 14 }}>{votd.book} {votd.chapter}:{votd.verse}</div>
             <button
               onClick={() => { setBook(votd.book); setChapter(votd.chapter); keepReadStage.current = tab !== 'read'; setSelectedVerse(votd.verse); setReadStage('reading'); setTab('read') }}
-              style={{ cursor: 'pointer', fontSize: 13 }}>
-              Read in context →
+              style={{ cursor: 'pointer', fontSize: 14, background: 'none', border: `1px solid ${resolvedAccent}`, color: themePalette.text, borderRadius: 20, padding: '8px 18px' }}>
+              Read in context
             </button>
           </div>
 
-          <div style={cardStyle}>
+          <button onClick={() => { if (!bookmark) { openTab('read'); return } setBook(bookmark.book); setChapter(bookmark.chapter); keepReadStage.current = true; setSelectedVerse(bookmark.verse); setReadStage('reading'); setTab('read') }}
+            style={{ display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer', marginBottom: 20, padding: '18px 22px', borderRadius: 20, border: 'none', background: resolvedAccent, color: resolvedOnAccent }}>
+            <span style={{ display: 'block', fontFamily: "'Lora', Georgia, serif", fontSize: 18 }}>Continue reading</span>
+            <span style={{ display: 'block', fontSize: 13, opacity: 0.85, marginTop: 4 }}>
+              {bookmark ? `${bookmark.book} ${bookmark.chapter}:${bookmark.verse}` : readToday ? 'Open the Bible' : "You haven't read today yet"}</span>
+          </button>
+
+          <div style={{ ...cardStyle, borderRadius: 20 }}>
             <h3 style={cardHeaderStyle}>Reading Streak</h3>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 12 }}>
               <div style={{ fontSize: 40, fontWeight: 700, color: resolvedAccent, lineHeight: 1, fontFamily: "'Lora', Georgia, serif" }}>{readingStreak}</div>
@@ -2853,189 +2845,12 @@ export default function HomePage() {
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
               {readingLast7.map((d) => (
-                <div key={d.date} title={d.date} style={{
-                  width: 30, height: 30, borderRadius: 7,
-                  background: d.read ? resolvedAccent : themePalette.chip,
-                  border: `1px solid ${themePalette.border}`,
-                }} />
+                <div key={d.date} title={d.date} style={{ width: 30, height: 30, borderRadius: 7, background: d.read ? resolvedAccent : themePalette.chip, border: `1px solid ${themePalette.border}` }} />
               ))}
             </div>
-            {readingStreak === 0 && (
-              <p style={{ fontSize: 12, color: themePalette.textMuted, marginTop: 10, marginBottom: 0 }}>
-                Open a chapter to read today and start a new streak.
-              </p>
-            )}
           </div>
 
-          <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>Reading Plan</h3>
-            {bookmark && (
-              <div style={{ fontSize: 13, color: themePalette.textMuted, marginBottom: 12 }}>
-                Currently reading: <strong style={{ color: themePalette.text }}>{bookmark.book} {bookmark.chapter}:{bookmark.verse}</strong>
-              </div>
-            )}
-            {sortedPlan.length === 0 ? (
-              <p style={{ fontSize: 13, color: themePalette.textMuted, marginBottom: 14 }}>No plan yet — add chapters below to build your own.</p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 16 }}>
-                {sortedPlan.map((item, i) => {
-                  const isCurrent = i === currentPlanIndex
-                  const isDone = currentPlanIndex >= 0 && i < currentPlanIndex
-                  return (
-                    <div key={item.id} style={{
-                      display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
-                      padding: '6px 10px', borderRadius: 8,
-                      background: isCurrent ? themePalette.chip : 'transparent',
-                      border: isCurrent ? `1px solid ${resolvedAccent}` : '1px solid transparent',
-                    }}>
-                      <button onClick={() => goToPlanItem(item)}
-                        style={{ cursor: 'pointer', background: 'none', border: 'none', textAlign: 'left', flex: 1, padding: 0, fontFamily: "'Inter', system-ui, sans-serif" }}>
-                        <span style={{ fontSize: 13, color: isDone ? themePalette.textMuted : themePalette.text, textDecoration: isDone ? 'line-through' : 'none' }}>
-                          {isDone ? '✓ ' : isCurrent ? '› ' : ''}{item.book} {item.chapter}{item.label ? ` — ${item.label}` : ''}
-                        </span>
-                      </button>
-                      <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-                        <button onClick={() => movePlanItem(item.id, 'up')} disabled={i === 0} style={{ ...iconBtnStyle, opacity: i === 0 ? 0.4 : 1 }}>↑</button>
-                        <button onClick={() => movePlanItem(item.id, 'down')} disabled={i === sortedPlan.length - 1} style={{ ...iconBtnStyle, opacity: i === sortedPlan.length - 1 ? 0.4 : 1 }}>↓</button>
-                        <button onClick={() => deletePlanItem(item.id)} style={{ ...iconBtnStyle, color: themePalette.danger }}>✕</button>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', paddingTop: 12, borderTop: `1px solid ${themePalette.hairline}` }}>
-              <select value={planAddBook} onChange={(e) => { setPlanAddBook(e.target.value); setPlanAddChapter(chaptersFor(e.target.value)[0]) }}>
-                {BOOK_LIST.map((b) => <option key={b} value={b}>{b}</option>)}
-              </select>
-              <select value={planAddChapter} onChange={(e) => setPlanAddChapter(Number(e.target.value))}>
-                {chaptersFor(planAddBook).map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-              <input value={planAddLabel} onChange={(e) => setPlanAddLabel(e.target.value)} placeholder="Label (optional)"
-                style={{ flex: 1, minWidth: 100, padding: 6, boxSizing: 'border-box' }} />
-              <button onClick={addPlanItem} disabled={savingPlanItem} style={{ cursor: 'pointer' }}>
-                {savingPlanItem ? 'Adding...' : '+ Add'}
-              </button>
-            </div>
-          </div>
-
-          <Goals userId={user.id} confessionLog={confessionLog} communionLog={communionLog} prayers={prayers} onLog={logToday} style={cardStyle} />
-
-          <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>Confession</h3>
-            {confessionLog.length > 0 ? (
-              <div style={{ marginBottom: 12 }}>
-                <div style={{ fontSize: 15, color: themePalette.text }}>
-                  Last confession: <strong>{new Date(confessionLog[0].log_date + 'T00:00:00').toLocaleDateString()}</strong>
-                </div>
-                <div style={{ fontSize: 12, color: themePalette.textMuted }}>{daysSince(confessionLog[0].log_date)} days ago</div>
-              </div>
-            ) : (
-              <p style={{ fontSize: 13, color: themePalette.textMuted, marginBottom: 12 }}>No confessions logged yet.</p>
-            )}
-            {!confessionFormOpen ? (
-              <button onClick={() => { setConfessionDateDraft(toDateStr(new Date())); setConfessionFormOpen(true) }} style={{ cursor: 'pointer' }}>
-                + Log confession
-              </button>
-            ) : (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                <input type="date" value={confessionDateDraft} onChange={(e) => setConfessionDateDraft(e.target.value)} />
-                <input value={confessionNoteDraft} onChange={(e) => setConfessionNoteDraft(e.target.value)} placeholder="Note (optional)" style={{ padding: 6 }} />
-                <button onClick={addConfessionEntry} style={{ cursor: 'pointer' }}>Save</button>
-                <button onClick={() => setConfessionFormOpen(false)} style={{ cursor: 'pointer', background: 'none', border: 'none', color: themePalette.textMuted }}>Cancel</button>
-              </div>
-            )}
-            {confessionLog.length > 0 && (
-              <div style={{ marginTop: 16 }}>
-                <button onClick={() => setShowConfessionHistory((s) => !s)}
-                  style={{ fontSize: 12, cursor: 'pointer', background: 'none', border: 'none', textDecoration: 'underline', color: themePalette.textMuted, padding: 0 }}>
-                  {showConfessionHistory ? 'Hide' : 'Show'} history ({confessionLog.length})
-                </button>
-                {showConfessionHistory && confessionLog.map((c) => (
-                  <div key={c.id} style={{ fontSize: 12, display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: `1px solid ${themePalette.hairline}` }}>
-                    <span>{new Date(c.log_date + 'T00:00:00').toLocaleDateString()}{c.note ? ` — ${c.note}` : ''}</span>
-                    <button onClick={() => deleteConfessionEntry(c.id)} style={{ cursor: 'pointer', background: 'none', border: 'none', color: themePalette.danger, fontSize: 11 }}>Delete</button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>Communion</h3>
-            {communionLog.length > 0 ? (
-              <div style={{ marginBottom: 12 }}>
-                <div style={{ fontSize: 15, color: themePalette.text }}>
-                  Last communion: <strong>{new Date(communionLog[0].log_date + 'T00:00:00').toLocaleDateString()}</strong>
-                  <span style={{ fontSize: 12, color: themePalette.textMuted }}> ({daysSince(communionLog[0].log_date)} days ago)</span>
-                </div>
-              </div>
-            ) : (
-              <p style={{ fontSize: 13, color: themePalette.textMuted, marginBottom: 12 }}>No communion logged yet.</p>
-            )}
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', margin: '10px 0' }}>
-              {communionWeekly.weeks.map((w) => (
-                <div key={w.weeksAgo} title={w.weeksAgo === 0 ? 'This week' : `${w.weeksAgo} week(s) ago`} style={{
-                  width: 28, height: 28, borderRadius: '50%',
-                  background: w.has ? resolvedAccent : themePalette.chip,
-                  border: `1px solid ${themePalette.border}`,
-                }} />
-              ))}
-              <span style={{ fontSize: 13, color: themePalette.textMuted, marginLeft: 6 }}>
-                {communionWeekly.streak} week{communionWeekly.streak === 1 ? '' : 's'} in a row
-              </span>
-            </div>
-            {!communionFormOpen ? (
-              <button onClick={() => { setCommunionDateDraft(toDateStr(new Date())); setCommunionFormOpen(true) }} style={{ cursor: 'pointer' }}>
-                + Log communion
-              </button>
-            ) : (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                <input type="date" value={communionDateDraft} onChange={(e) => setCommunionDateDraft(e.target.value)} />
-                <input value={communionNoteDraft} onChange={(e) => setCommunionNoteDraft(e.target.value)} placeholder="Note (optional)" style={{ padding: 6 }} />
-                <button onClick={addCommunionEntry} style={{ cursor: 'pointer' }}>Save</button>
-                <button onClick={() => setCommunionFormOpen(false)} style={{ cursor: 'pointer', background: 'none', border: 'none', color: themePalette.textMuted }}>Cancel</button>
-              </div>
-            )}
-            {communionLog.length > 0 && (
-              <div style={{ marginTop: 16 }}>
-                <button onClick={() => setShowCommunionHistory((s) => !s)}
-                  style={{ fontSize: 12, cursor: 'pointer', background: 'none', border: 'none', textDecoration: 'underline', color: themePalette.textMuted, padding: 0 }}>
-                  {showCommunionHistory ? 'Hide' : 'Show'} history ({communionLog.length})
-                </button>
-                {showCommunionHistory && communionLog.map((c) => (
-                  <div key={c.id} style={{ fontSize: 12, display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: `1px solid ${themePalette.hairline}` }}>
-                    <span>{new Date(c.log_date + 'T00:00:00').toLocaleDateString()}{c.note ? ` — ${c.note}` : ''}</span>
-                    <button onClick={() => deleteCommunionEntry(c.id)} style={{ cursor: 'pointer', background: 'none', border: 'none', color: themePalette.danger, fontSize: 11 }}>Delete</button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>Family Activity</h3>
-            {activityFeed.length === 0 ? (
-              <p style={{ fontSize: 13, color: themePalette.textMuted, margin: 0 }}>
-                Nothing shared with the family yet. Notes and prayers marked "Family" will show up here.
-              </p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {activityFeed.map((item) => (
-                  <div key={item.id} style={{ fontSize: 13, display: 'flex', justifyContent: 'space-between', gap: 8, borderBottom: `1px solid ${themePalette.hairline}`, paddingBottom: 10 }}>
-                    <span>
-                      <strong>{nameFor(item.userId)}</strong>{' '}
-                      {item.kind === 'note' && <>added a note on {item.book} {item.chapter}:{item.verse}</>}
-                      {item.kind === 'prayer' && <>shared a prayer: "{item.title}"</>}
-                      {item.kind === 'prayer_answered' && <>marked "{item.title}" as answered </>}
-                      {item.kind === 'summary' && <>updated the summary for {item.book} {item.chapter}</>}
-                    </span>
-                    <span style={{ color: themePalette.textMuted, whiteSpace: 'nowrap', fontSize: 11 }}>{relativeTime(item.ts)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <Goals userId={user.id} confessionLog={confessionLog} communionLog={communionLog} prayers={prayers} onLog={logDay} onDeleteLog={(kind, id) => (kind === 'confession' ? deleteConfessionEntry(id) : deleteCommunionEntry(id))} style={{ ...cardStyle, borderRadius: 20 }} />
         </div>
       )}
 

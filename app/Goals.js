@@ -31,12 +31,13 @@ function ConfessionList({ userId }) {
   )
 }
 
-export default function Goals({ userId, confessionLog, communionLog, prayers, onLog, style }) {
+export default function Goals({ userId, confessionLog, communionLog, prayers, onLog, onDeleteLog, style }) {
   const supabase = createClient()
   const [goals, setGoals] = useState([])
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState({ kind: 'communion', name: 'Communion', period: 'month', times: 1 })
   const [showList, setShowList] = useState(false)
+  const [history, setHistory] = useState(null) // which goal's dates are open
 
   const load = async () => {
     const { data, error } = await supabase.from('goals').select('*').order('created_at')
@@ -84,6 +85,20 @@ export default function Goals({ userId, confessionLog, communionLog, prayers, on
             <div style={{ height: 6, borderRadius: 3, background: 'rgba(128,128,128,0.25)', marginTop: 6 }}>
               <div style={{ height: 6, borderRadius: 3, width: `${Math.min(100, (n / g.times) * 100)}%`, background: 'currentColor', opacity: 0.6 }} />
             </div>
+            {(g.kind === 'confession' || g.kind === 'communion') && (
+              <button onClick={() => setHistory(history === g.id ? null : g.id)} style={{ background: 'none', border: 'none', padding: '6px 12px 6px 0', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontSize: 13 }}>Dates</button>
+            )}
+            {history === g.id && (
+              <div style={{ fontSize: 13 }}>
+                <div style={{ marginBottom: 6 }}>Add another day: <input type="date" max={day(now)} onChange={(e) => { if (e.target.value && window.confirm(`Log ${g.name} on ${e.target.value}?`)) onLog(g.kind, e.target.value) }} style={input} /></div>
+                {(g.kind === 'confession' ? confessionLog : communionLog).map((c) => (
+                  <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
+                    <span>{new Date(`${c.log_date}T12:00:00`).toLocaleDateString()}{c.note ? ` · ${c.note}` : ''}</span>
+                    <button onClick={() => window.confirm('Delete this date?') && onDeleteLog(g.kind, c.id)} style={{ cursor: 'pointer' }}>✕</button>
+                  </div>
+                ))}
+              </div>
+            )}
             {g.kind === 'confession' && (<>
               <button onClick={() => setShowList((v) => !v)} style={{ background: 'none', border: 'none', padding: '6px 0', color: 'inherit', textDecoration: 'underline', cursor: 'pointer', fontSize: 13 }}>{showList ? 'Hide' : 'Open'} my confession list</button>
               {showList && <ConfessionList userId={userId} />}
