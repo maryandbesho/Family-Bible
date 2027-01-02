@@ -12,7 +12,7 @@ import SendNotification from './SendNotification'
 import GuidedReflection from './GuidedReflection'
 import MeditationTab from './MeditationTab'
 import BlessingsTab from './BlessingsTab'
-import PrayerMode from './PrayerMode'
+import PrayerMode, { PrayerPeople } from './PrayerMode'
 
 // All 66 books of the Protestant canon, with their USFM code (used to
 // talk to the /api/bible route) and total chapter count (used to build
@@ -3432,6 +3432,7 @@ export default function HomePage() {
             style={{ width: '100%', cursor: 'pointer', padding: 18, marginBottom: 20, borderRadius: 16, border: 'none', background: resolvedAccent, color: resolvedOnAccent, fontSize: 17, fontWeight: 600 }}>
             🙏 Enter prayer mode
           </button>
+          <PrayerPeople />
           <div style={{ background: themePalette.surfaceAlt, borderRadius: 8, padding: 12, marginBottom: 20 }}>
             <h3 style={{ fontSize: 14, margin: '0 0 8px' }}>Add a request</h3>
             <input value={prayerTitle} onChange={(e) => setPrayerTitle(e.target.value)} placeholder={prayerIsRequest ? 'What are you asking God for?' : 'Title (optional)'}

@@ -1,74 +1,100 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
-const QUESTIONS = { thanks: 'What are you thankful for?', heart: 'What are you carrying on your heart today?', tell: 'What do you want to tell God about it?' }
-const STEPS = ['people', 'thanks', 'heart', 'tell', 'requests', 'amen']
+const GOLD = '#e8c77e'
+const field = { width: '100%', boxSizing: 'border-box', padding: 10, fontSize: 16, borderRadius: 10, border: '1px solid rgba(128,128,128,0.4)', marginBottom: 8, fontFamily: 'inherit' }
 
-export default function PrayerMode({ themePalette: t, accent, onAccent, user, familyId, requests, categories, onAddCategory, onPrayerSaved, onExit }) {
+// The list of people, managed on the Prayers tab so nothing interrupts the prayer itself.
+export function PrayerPeople() {
   const supabase = createClient()
-  const [i, setI] = useState(0)
-  const [answers, setAnswers] = useState({})
+  const [open, setOpen] = useState(false)
   const [people, setPeople] = useState([])
-  const [prayedFor, setPrayedFor] = useState([])
   const [person, setPerson] = useState({ id: null, name: '', reason: '' })
-  const [picked, setPicked] = useState([])
-  const [req, setReq] = useState({ title: '', category: categories[0] || 'Other', fresh: '' })
-  const [busy, setBusy] = useState(false)
-  const end = useRef(null)
-  const step = STEPS[i]
-
-  const loadPeople = async () => {
+  const load = async () => {
     const { data, error } = await supabase.from('prayer_people').select('*').order('created_at')
     if (error) alert('Could not load your people: ' + error.message)
     else setPeople(data || [])
   }
-  useEffect(() => { loadPeople() }, [])
-  useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [i])
-
-  const toggle = (set) => (id) => set((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
-
-  async function savePerson() {
+  useEffect(() => { load() }, [])
+  async function run(request) {
+    const { error } = await request
+    if (error) { alert('Could not save: ' + error.message); return false }
+    load()
+    return true
+  }
+  async function save() {
     if (!person.name.trim()) return
     const row = { name: person.name.trim(), reason: person.reason.trim() || null }
-    const { error } = person.id
-      ? await supabase.from('prayer_people').update(row).eq('id', person.id)
-      : await supabase.from('prayer_people').insert(row)
-    if (error) { alert('Could not save: ' + error.message); return }
-    setPerson({ id: null, name: '', reason: '' })
-    loadPeople()
+    const table = supabase.from('prayer_people')
+    if (await run(person.id ? table.update(row).eq('id', person.id) : table.insert(row))) setPerson({ id: null, name: '', reason: '' })
   }
-  async function removePerson(p) {
-    if (!window.confirm(`Remove ${p.name} from your list?`)) return
-    const { error } = await supabase.from('prayer_people').delete().eq('id', p.id)
-    if (error) alert('Could not remove: ' + error.message)
-    else loadPeople()
-  }
+  const small = { fontSize: 12, marginLeft: 8, cursor: 'pointer' }
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <button onClick={() => setOpen((o) => !o)} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: 14, padding: 0 }}>{open ? '▾' : '▸'} People I pray for ({people.length})</button>
+      {open && (
+        <div style={{ marginTop: 8 }}>
+          {people.map((p) => (
+            <div key={p.id} style={{ display: 'flex', alignItems: 'center', padding: '6px 0' }}>
+              <span style={{ flex: 1 }}>{p.name}{p.reason && <span style={{ display: 'block', fontSize: 12, opacity: 0.7 }}>{p.reason}</span>}</span>
+              <button onClick={() => setPerson({ id: p.id, name: p.name, reason: p.reason || '' })} style={small}>Edit</button>
+              <button onClick={() => window.confirm(`Remove ${p.name}?`) && run(supabase.from('prayer_people').delete().eq('id', p.id))} style={small}>Remove</button>
+            </div>
+          ))}
+          <input value={person.name} onChange={(e) => setPerson({ ...person, name: e.target.value })} placeholder="Name" style={field} />
+          <input value={person.reason} onChange={(e) => setPerson({ ...person, reason: e.target.value })} placeholder="Why? (e.g. to feel loved)" style={field} />
+          <button onClick={save} disabled={!person.name.trim()} style={small}>{person.id ? 'Save changes' : '+ Add person'}</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default function PrayerMode({ user, familyId, requests, categories, onPrayerSaved, onExit }) {
+  const supabase = createClient()
+  const [i, setI] = useState(0)
+  const [people, setPeople] = useState(null)
+  const [words, setWords] = useState({})
+  const [picked, setPicked] = useState([])
+  const [adding, setAdding] = useState(false)
+  const [req, setReq] = useState({ title: '', category: categories[0] || 'Other' })
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    supabase.from('prayer_people').select('*').order('created_at').then(({ data, error }) => {
+      if (error) alert('Could not load your people: ' + error.message)
+      setPeople(data || [])
+    })
+  }, [])
+
+  const screens = ['still', 'thanks', 'heart', ...(people || []).map((p) => p.id), 'requests', 'amen']
+  const screen = screens[i]
+  const person = (people || []).find((p) => p.id === screen)
+  const next = () => { if (people && screen !== 'amen') setI(i + 1) }
 
   async function addRequest() {
-    const title = req.title.trim()
-    const category = req.category === '__new' ? req.fresh.trim() : req.category
-    if (!title || !category) return
+    if (!req.title.trim() || busy) return
     setBusy(true)
-    if (req.category === '__new') await onAddCategory(category)
-    const { data, error } = await supabase.from('prayers').insert({ user_id: user.id, family_id: familyId || null, title, category, is_shared: false, is_request: true }).select().single()
+    const { data, error } = await supabase.from('prayers').insert({ user_id: user.id, family_id: familyId || null, title: req.title.trim(), category: req.category, is_shared: false, is_request: true }).select().single()
     setBusy(false)
     if (error) { alert('Could not add: ' + error.message); return }
     onPrayerSaved(data)
     setPicked((a) => [...a, data.id])
-    setReq({ title: '', category, fresh: '' })
+    setReq({ ...req, title: '' })
+    setAdding(false)
   }
 
   async function finish() {
+    const said = (k) => words[k]?.trim()
     const parts = []
-    const names = people.filter((p) => prayedFor.includes(p.id)).map((p) => (p.reason ? `${p.name} (${p.reason})` : p.name))
-    if (names.length) parts.push(`I prayed for: ${names.join(', ')}`)
-    Object.entries(QUESTIONS).forEach(([k, q]) => { if (answers[k]?.trim()) parts.push(`${q}\n${answers[k].trim()}`) })
+    if (said('thanks')) parts.push(`Lord, thank You for ${said('thanks')}`)
+    if (said('heart')) parts.push(`Today I’m carrying ${said('heart')}`)
+    ;(people || []).forEach((p) => parts.push(`Lord, I lift up ${p.name}.${p.reason ? ` (${p.reason})` : ''}${said(p.id) ? ` ${said(p.id)}` : ''}`))
     const asked = requests.filter((p) => picked.includes(p.id)).map((p) => p.title)
-    if (asked.length) parts.push(`I asked God for: ${asked.join(', ')}`)
-    if (!parts.length) { onExit(); return }
+    if (asked.length) parts.push(`Father, I ask You for: ${asked.join(', ')}`)
     setBusy(true)
-    const { data, error } = await supabase.from('prayers').insert({ user_id: user.id, family_id: familyId || null, title: 'Time with God', details: parts.join('\n\n'), category: 'Other', is_shared: false, is_request: false }).select().single()
+    const { data, error } = await supabase.from('prayers').insert({ user_id: user.id, family_id: familyId || null, title: 'Time with God', details: [...parts, 'In Jesus’ name, Amen.'].join('\n\n'), category: 'Other', is_shared: false, is_request: false }).select().single()
     setBusy(false)
     if (error) { alert('Could not save your prayer: ' + error.message); return }
     onPrayerSaved(data)
@@ -76,72 +102,49 @@ export default function PrayerMode({ themePalette: t, accent, onAccent, user, fa
   }
 
   function exit() {
-    const started = prayedFor.length || picked.length || Object.values(answers).some((a) => a.trim())
+    const started = picked.length || Object.values(words).some((w) => w.trim())
     if (!started || window.confirm('Leave without saving this prayer?')) onExit()
   }
 
-  const field = { width: '100%', boxSizing: 'border-box', padding: 10, fontSize: 16, borderRadius: 10, border: `1px solid ${t.border}`, background: t.surface, color: t.text, marginBottom: 8, fontFamily: 'inherit' }
-  const plain = { background: 'none', border: 'none', cursor: 'pointer', color: t.textMuted, fontSize: 13, padding: '4px 6px' }
-  const main = { cursor: 'pointer', padding: '10px 22px', borderRadius: 20, border: 'none', background: accent, color: onAccent, fontSize: 15 }
-  const ask = (text) => <div style={{ background: t.chip, borderRadius: '16px 16px 16px 4px', padding: '12px 14px', margin: '16px 40px 8px 0', fontFamily: "'Lora', Georgia, serif", fontSize: 17 }}>{text}</div>
-  const reply = (text) => <div style={{ background: t.surface, border: `1px solid ${t.border}`, borderRadius: '16px 16px 4px 16px', padding: '10px 14px', margin: '0 0 0 40px', whiteSpace: 'pre-wrap', fontSize: 14 }}>{text || '…'}</div>
-  const row = (id, list, set, label, sub) => (
-    <label style={{ flex: 1, display: 'flex', gap: 10, alignItems: 'flex-start', padding: '8px 0' }}>
-      <input type="checkbox" checked={list.includes(id)} onChange={() => toggle(set)(id)} style={{ width: 20, height: 20 }} />
-      <span>{label}{sub && <span style={{ display: 'block', fontSize: 12, color: t.textMuted }}>{sub}</span>}</span>
-    </label>
-  )
+  const stop = (e) => e.stopPropagation()
+  const plain = { background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(243,236,224,0.6)', fontSize: 14, padding: 10 }
+  const line = { fontFamily: "'Lora', Georgia, serif", fontSize: 24, lineHeight: 1.5, marginBottom: 20 }
+  const write = (key, hint) => <textarea onClick={stop} value={words[key] || ''} onChange={(e) => setWords({ ...words, [key]: e.target.value })} placeholder={hint} style={{ width: '100%', boxSizing: 'border-box', minHeight: 130, background: 'transparent', color: 'inherit', border: 'none', borderBottom: `1px solid ${GOLD}`, fontSize: 18, fontFamily: "'Lora', Georgia, serif", textAlign: 'center', outline: 'none', resize: 'none' }} />
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 1000, overflowY: 'auto', background: t.bg, color: t.text, fontFamily: "'Inter', system-ui, sans-serif", padding: 'calc(16px + env(safe-area-inset-top, 0px)) 20px calc(32px + env(safe-area-inset-bottom, 0px))' }}>
-      <div style={{ maxWidth: 480, margin: '0 auto' }}>
-        <div style={{ textAlign: 'right' }}><button onClick={exit} style={plain}>✕ Exit</button></div>
-
-        {STEPS.slice(0, i + 1).map((s, n) => (
-          <div key={s}>
-            {s === 'people' && ask('Who do you want to pray for?')}
-            {QUESTIONS[s] && ask(QUESTIONS[s])}
-            {s === 'requests' && ask('What do you want to ask God for?')}
-            {s === 'amen' && ask('Sit quietly with God for a moment. He heard you. Amen.')}
-            {n < i && s === 'people' && reply(people.filter((p) => prayedFor.includes(p.id)).map((p) => p.name).join(', '))}
-            {n < i && QUESTIONS[s] && reply(answers[s])}
-            {n < i && s === 'requests' && reply(requests.filter((p) => picked.includes(p.id)).map((p) => p.title).join(', '))}
-          </div>
-        ))}
-
-        {step === 'people' && (<>
-          {people.map((p) => (
-            <div key={p.id} style={{ display: 'flex', alignItems: 'center' }}>
-              {row(p.id, prayedFor, setPrayedFor, p.name, p.reason)}
-              <button onClick={() => setPerson({ id: p.id, name: p.name, reason: p.reason || '' })} style={plain}>Edit</button>
-              <button onClick={() => removePerson(p)} style={plain}>✕</button>
-            </div>
-          ))}
-          <input value={person.name} onChange={(e) => setPerson({ ...person, name: e.target.value })} placeholder="Name" style={{ ...field, marginTop: 10 }} />
-          <input value={person.reason} onChange={(e) => setPerson({ ...person, reason: e.target.value })} placeholder="Why? (e.g. to feel loved)" style={field} />
-          <button onClick={savePerson} disabled={!person.name.trim()} style={plain}>{person.id ? 'Save changes' : '+ Add to my list'}</button>
-        </>)}
-
-        {QUESTIONS[step] && <textarea key={step} value={answers[step] || ''} onChange={(e) => setAnswers({ ...answers, [step]: e.target.value })} placeholder="Talk to Him..." style={{ ...field, minHeight: 120 }} />}
-
-        {step === 'requests' && (<>
-          {requests.map((p) => <div key={p.id} style={{ display: 'flex' }}>{row(p.id, picked, setPicked, p.title, p.category)}</div>)}
-          <input value={req.title} onChange={(e) => setReq({ ...req, title: e.target.value })} placeholder="Something new to ask for" style={{ ...field, marginTop: 10 }} />
-          <select value={req.category} onChange={(e) => setReq({ ...req, category: e.target.value })} style={field}>
-            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-            <option value="__new">+ New category</option>
-          </select>
-          {req.category === '__new' && <input value={req.fresh} onChange={(e) => setReq({ ...req, fresh: e.target.value })} placeholder="Category name" style={field} />}
-          <button onClick={addRequest} disabled={busy || !req.title.trim()} style={plain}>+ Add to my requests</button>
-        </>)}
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 20 }}>
+    <div onClick={next} style={{ position: 'fixed', inset: 0, zIndex: 1000, overflowY: 'auto', background: 'radial-gradient(circle at top, #2b2236, #0f0c16)', color: '#f3ece0', textAlign: 'center', padding: 'calc(12px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px))' }}>
+      <style>{'@keyframes prayerFade { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }'}</style>
+      <div style={{ maxWidth: 440, margin: '0 auto', minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
+        <div onClick={stop} style={{ display: 'flex', justifyContent: 'space-between' }}>
           <button onClick={() => setI(i - 1)} style={{ ...plain, visibility: i ? 'visible' : 'hidden' }}>‹ Back</button>
-          {step === 'amen'
-            ? <button onClick={finish} disabled={busy} style={main}>{busy ? 'Saving...' : 'Save & finish'}</button>
-            : <button onClick={() => setI(i + 1)} style={main}>Next</button>}
+          <button onClick={exit} style={plain}>✕</button>
         </div>
-        <div ref={end} />
+
+        <div key={screen} style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', animation: 'prayerFade 1.2s ease' }}>
+          {screen === 'still' && <><div style={line}>Take a breath. He’s here.</div><div style={{ ...line, fontSize: 17, color: GOLD }}>“Be still, and know that I am God.”<br />Psalm 46:10</div></>}
+          {screen === 'thanks' && <><div style={line}>Lord, thank You for…</div>{write('thanks', '')}</>}
+          {screen === 'heart' && <><div style={line}>Today I’m carrying…</div>{write('heart', 'Tell Him all about it')}</>}
+          {person && <><div style={line}>Lord, I lift up <span style={{ color: GOLD }}>{person.name}</span>.</div>{person.reason && <div style={{ opacity: 0.7, marginBottom: 16 }}>{person.reason}</div>}{write(person.id, 'Your own words, if you like')}</>}
+          {screen === 'requests' && (
+            <div onClick={stop}>
+              <div style={line}>Father, I ask You for…</div>
+              {requests.map((p) => {
+                const on = picked.includes(p.id)
+                return <button key={p.id} onClick={() => setPicked(on ? picked.filter((x) => x !== p.id) : [...picked, p.id])} style={{ display: 'block', width: '100%', cursor: 'pointer', background: 'none', border: 'none', padding: 10, fontSize: 18, fontFamily: "'Lora', Georgia, serif", color: on ? GOLD : 'rgba(243,236,224,0.5)' }}>{p.title}</button>
+              })}
+              {adding ? (
+                <div style={{ marginTop: 10 }}>
+                  <input value={req.title} onChange={(e) => setReq({ ...req, title: e.target.value })} placeholder="Something new" style={field} />
+                  <select value={req.category} onChange={(e) => setReq({ ...req, category: e.target.value })} style={field}>{categories.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+                  <button onClick={addRequest} disabled={busy} style={plain}>Add</button>
+                </div>
+              ) : <button onClick={() => setAdding(true)} style={plain}>+ something new</button>}
+            </div>
+          )}
+          {screen === 'amen' && <><div style={line}>In Jesus’ name,<br />Amen.</div><button onClick={(e) => { stop(e); finish() }} disabled={busy} style={{ ...plain, color: GOLD, fontSize: 17 }}>{busy ? 'Saving…' : 'Save & close'}</button></>}
+        </div>
+
+        {screen !== 'amen' && <button style={plain}>tap to continue</button>}
       </div>
     </div>
   )
