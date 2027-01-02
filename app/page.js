@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { CHARACTERS, ERAS, getCharacter, getChildren, getParents, getSpouses, layoutTree } from '@/lib/characters'
 import { PLACES } from '@/lib/places'
+import { ARABIC_NAMES } from '@/lib/arabicNames'
 import Reminders from './Reminders'
 import StudyNotesSettings, { OsbNote } from './StudyNotes'
 import { VERSE_OF_DAY } from '@/lib/verseOfDay'
@@ -524,6 +525,10 @@ export default function HomePage() {
   // / mobile screens).
   const [isWide, setIsWide] = useState(true)
   const [showMore, setShowMore] = useState(false)
+  const [namesArabic, setNamesArabic] = useState(false)
+  useEffect(() => { try { setNamesArabic(localStorage.getItem('names-arabic') === '1') } catch (e) {} }, [])
+  const chooseNames = (arabic) => { setNamesArabic(arabic); try { localStorage.setItem('names-arabic', arabic ? '1' : '0') } catch (e) {} }
+  const nameOf = (name) => (namesArabic && ARABIC_NAMES[name]) || name
   useEffect(() => {
     const check = () => setIsWide(window.innerWidth >= 820)
     check()
@@ -3490,6 +3495,15 @@ export default function HomePage() {
         </div>
       )}
 
+      {(tab === 'map' || tab === 'characters') && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4, marginBottom: 10 }}>
+          {[[false, 'English'], [true, 'العربية']].map(([value, label]) => (
+            <button key={label} onClick={() => chooseNames(value)}
+              style={{ cursor: 'pointer', padding: '6px 14px', borderRadius: 18, fontSize: 13, color: themePalette.text, border: `1px solid ${themePalette.border}`, background: namesArabic === value ? themePalette.chip : 'transparent', fontWeight: namesArabic === value ? 700 : 400 }}>{label}</button>
+          ))}
+        </div>
+      )}
+
       {tab === 'characters' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
@@ -3555,7 +3569,7 @@ export default function HomePage() {
                         borderRadius: 20, border: `1px solid ${themePalette.border}`, background: themePalette.surface,
                         color: themePalette.text, fontSize: 12, fontFamily: "'Inter', system-ui, sans-serif",
                       }}>
-                      {c.name} <span style={{ color: resolvedAccent }}>Unhide</span>
+                      {nameOf(c.name)} <span style={{ color: resolvedAccent }}>Unhide</span>
                     </button>
                   )
                 })}
@@ -3574,7 +3588,7 @@ export default function HomePage() {
             const gapKids = visibleCharacters.filter((x) => x.impliedGapFrom === f.id)
             const siblings = visibleCharacters.filter((x) => x.id !== f.id && f.parentIds.some((pid) => x.parentIds.includes(pid)))
             const q = characterSearch.trim().toLowerCase()
-            const matches = q ? visibleCharacters.filter((x) => x.name.toLowerCase().includes(q)).slice(0, 8) : []
+            const matches = q ? visibleCharacters.filter((x) => (x.name.toLowerCase().includes(q) || (ARABIC_NAMES[x.name] || '').includes(q))).slice(0, 8) : []
             const eraLabel = (ERAS.find((e) => e.key === f.era) || {}).label
             // ancestors from the top down to this person, following the first
             // listed parent (or the implied "generations skipped" link)
@@ -3602,7 +3616,7 @@ export default function HomePage() {
                   background: p.significance === 'major' ? themePalette.surface : themePalette.chip,
                   color: themePalette.text, fontFamily: "'Inter', system-ui, sans-serif",
                 }}>
-                <div style={{ fontSize: 14, fontWeight: p.significance === 'major' ? 600 : 400, lineHeight: 1.25 }}>{p.name}</div>
+                <div style={{ fontSize: 14, fontWeight: p.significance === 'major' ? 600 : 400, lineHeight: 1.25 }}>{nameOf(p.name)}</div>
                 {caption && <div style={{ fontSize: 11, color: themePalette.textMuted, marginTop: 2 }}>{caption}</div>}
                 {characterNotes[p.id] && <div style={{ fontSize: 10, color: themePalette.textMuted, marginTop: 2 }}>note</div>}
               </button>
@@ -3643,7 +3657,7 @@ export default function HomePage() {
                 ])}
 
                 <div style={{ background: themePalette.surface, border: `2px solid ${resolvedAccent}`, borderRadius: 12, padding: 16, marginBottom: 16 }}>
-                  <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 22, margin: 0, color: themePalette.text }}>{f.name}</h3>
+                  <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 22, margin: 0, color: themePalette.text }}>{nameOf(f.name)}</h3>
                   {eraLabel && <div style={{ fontSize: 12, color: themePalette.textMuted, margin: '2px 0 10px' }}>{eraLabel}</div>}
                   <p style={{ fontSize: 14, lineHeight: 1.6, color: themePalette.text, margin: '0 0 12px' }}>{f.blurb}</p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
@@ -3660,7 +3674,7 @@ export default function HomePage() {
                           cursor: 'pointer', padding: '7px 12px', borderRadius: 8, fontSize: 12,
                           border: `1px solid ${themePalette.border}`, background: themePalette.surfaceAlt, color: themePalette.text,
                         }}>
-                        Show only {f.name}'s family line
+                        Show only {nameOf(f.name)}'s family line
                       </button>
                     )}
                   </div>
@@ -3687,12 +3701,12 @@ export default function HomePage() {
                               cursor: 'pointer', padding: '5px 9px', borderRadius: 14, fontSize: 12,
                               border: `1px solid ${themePalette.border}`, background: themePalette.chip, color: themePalette.text,
                             }}>
-                            {t.ch.name}
+                            {nameOf(t.ch.name)}
                           </button>
                           <span style={{ fontSize: 12, color: themePalette.textMuted }}>{t.gapBelow ? '⋯' : '›'}</span>
                         </Fragment>
                       ))}
-                      <span style={{ fontSize: 12, fontWeight: 600, color: themePalette.text, padding: '5px 4px' }}>{f.name}</span>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: themePalette.text, padding: '5px 4px' }}>{nameOf(f.name)}</span>
                     </div>
                     <p style={{ fontSize: 11, color: themePalette.textMuted, margin: '6px 0 0' }}>Follows each person's first listed parent. A ⋯ means generations in between aren't individually listed.</p>
                   </div>
@@ -3710,7 +3724,7 @@ export default function HomePage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
                 {treeBranchRoot && getCharacter(treeBranchRoot) ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13, color: themePalette.text }}>
-                    <span>Showing only <strong>{getCharacter(treeBranchRoot).name}</strong>'s family line</span>
+                    <span>Showing only <strong>{nameOf(getCharacter(treeBranchRoot).name)}</strong>'s family line</span>
                     <button onClick={() => { setTreeBranchRoot(null); setTreeZoom(1); setTreePan({ x: 40, y: 20 }) }}
                       style={{ cursor: 'pointer', padding: '5px 10px', borderRadius: 6, fontSize: 12, border: `1px solid ${resolvedAccent}`, background: themePalette.surface, color: themePalette.text }}>
                       Show full tree
@@ -3830,9 +3844,9 @@ export default function HomePage() {
                             background: c.significance === 'major' ? themePalette.surface : themePalette.chip,
                             fontFamily: "'Inter', system-ui, sans-serif",
                           }}>
-                          <div style={{ fontSize: 12, fontWeight: c.significance === 'major' ? 600 : 400, color: themePalette.text, lineHeight: 1.25 }}>{c.name}</div>
+                          <div style={{ fontSize: 12, fontWeight: c.significance === 'major' ? 600 : 400, color: themePalette.text, lineHeight: 1.25 }}>{nameOf(c.name)}</div>
                           {c.impliedGapFrom && treeIds.has(c.impliedGapFrom) && !c.parentIds.some((pid) => treeIds.has(pid)) && (
-                            <div style={{ fontSize: 10, color: themePalette.textMuted, marginTop: 2 }}>⋯ {getCharacter(c.impliedGapFrom)?.name}'s line</div>
+                            <div style={{ fontSize: 10, color: themePalette.textMuted, marginTop: 2 }}>⋯ {nameOf(getCharacter(c.impliedGapFrom)?.name)}'s line</div>
                           )}
                           {characterNotes[c.id] && <div style={{ fontSize: 10, color: themePalette.textMuted, marginTop: 2 }}>note</div>}
                         </button>
@@ -3909,7 +3923,7 @@ export default function HomePage() {
                                   color: themePalette.text, fontWeight: c.significance === 'major' ? 600 : 400,
                                   fontFamily: "'Inter', system-ui, sans-serif",
                                 }}>
-                                {c.name}{characterNotes[c.id] ? ' ' : ''}
+                                {nameOf(c.name)}{characterNotes[c.id] ? ' ' : ''}
                               </button>
                               <button
                                 title="Hide this person"
@@ -3942,7 +3956,7 @@ export default function HomePage() {
             return (
               <div style={{ marginTop: 20, background: themePalette.surface, border: `1px solid ${themePalette.border}`, borderRadius: 12, padding: 20 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
-                  <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 20, margin: 0, color: themePalette.text }}>{c.name}</h3>
+                  <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 20, margin: 0, color: themePalette.text }}>{nameOf(c.name)}</h3>
                   <button onClick={() => setSelectedCharacterId(null)}
                     style={{ cursor: 'pointer', background: 'none', border: 'none', fontSize: 13, color: themePalette.textMuted }}>
                     Close ✕
@@ -3955,13 +3969,13 @@ export default function HomePage() {
                       cursor: 'pointer', padding: '7px 12px', borderRadius: 8, fontSize: 12, marginBottom: 14,
                       border: `1px solid ${themePalette.border}`, background: themePalette.surfaceAlt, color: themePalette.text,
                     }}>
-                    Show only {c.name}'s family line
+                    Show only {nameOf(c.name)}'s family line
                   </button>
                 )}
 
                 {gapAncestor && (
                   <p style={{ fontSize: 12, color: themePalette.textMuted, margin: '0 0 14px', fontStyle: 'italic' }}>
-                    ⋯ continues the line from <button onClick={() => openCharacter(gapAncestor.id)} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: resolvedAccent, textDecoration: 'underline', fontSize: 12, fontStyle: 'italic' }}>{gapAncestor.name}</button> — the generations between them aren't individually listed.
+                    ⋯ continues the line from <button onClick={() => openCharacter(gapAncestor.id)} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: resolvedAccent, textDecoration: 'underline', fontSize: 12, fontStyle: 'italic' }}>{nameOf(gapAncestor.name)}</button> — the generations between them aren't individually listed.
                   </p>
                 )}
 
@@ -3969,17 +3983,17 @@ export default function HomePage() {
                   <div style={{ fontSize: 13, color: themePalette.textMuted, marginBottom: 14, lineHeight: 1.8 }}>
                     {parents.length > 0 && (
                       <div>Parents: {parents.map((p, i) => (
-                        <span key={p.id}>{i > 0 && ', '}<button onClick={() => openCharacter(p.id)} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: resolvedAccent, textDecoration: 'underline', fontSize: 13 }}>{p.name}</button></span>
+                        <span key={p.id}>{i > 0 && ', '}<button onClick={() => openCharacter(p.id)} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: resolvedAccent, textDecoration: 'underline', fontSize: 13 }}>{nameOf(p.name)}</button></span>
                       ))}</div>
                     )}
                     {spouses.length > 0 && (
                       <div>Spouse{spouses.length > 1 ? 's' : ''}: {spouses.map((p, i) => (
-                        <span key={p.id}>{i > 0 && ', '}<button onClick={() => openCharacter(p.id)} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: resolvedAccent, textDecoration: 'underline', fontSize: 13 }}>{p.name}</button></span>
+                        <span key={p.id}>{i > 0 && ', '}<button onClick={() => openCharacter(p.id)} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: resolvedAccent, textDecoration: 'underline', fontSize: 13 }}>{nameOf(p.name)}</button></span>
                       ))}</div>
                     )}
                     {children.length > 0 && (
                       <div>Children: {children.map((p, i) => (
-                        <span key={p.id}>{i > 0 && ', '}<button onClick={() => openCharacter(p.id)} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: resolvedAccent, textDecoration: 'underline', fontSize: 13 }}>{p.name}</button></span>
+                        <span key={p.id}>{i > 0 && ', '}<button onClick={() => openCharacter(p.id)} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: resolvedAccent, textDecoration: 'underline', fontSize: 13 }}>{nameOf(p.name)}</button></span>
                       ))}</div>
                     )}
                   </div>
@@ -3995,7 +4009,7 @@ export default function HomePage() {
       {tab === 'map' && (() => {
         const q = placeSearchQuery.trim().toLowerCase()
         const filteredPlaces = PLACES
-          .filter((pl) => !q || pl.name.toLowerCase().includes(q) || (pl.aliases || []).some((a) => a.toLowerCase().includes(q)))
+          .filter((pl) => !q || pl.name.toLowerCase().includes(q) || (pl.aliases || []).some((a) => a.toLowerCase().includes(q)) || (ARABIC_NAMES[pl.name] || '').includes(q))
           .sort((a, b) => a.name.localeCompare(b.name))
         return (
           <div>
@@ -4017,7 +4031,7 @@ export default function HomePage() {
                       fontSize: 13, padding: '6px 8px', borderRadius: 6, cursor: 'pointer', marginBottom: 4,
                       background: selectedPlaceId === pl.id ? themePalette.chip : 'transparent',
                     }}>
-                    <div style={{ fontWeight: 600, color: themePalette.text }}>{pl.name}</div>
+                    <div style={{ fontWeight: 600, color: themePalette.text }}>{nameOf(pl.name)}</div>
                     <div style={{ fontSize: 11, opacity: 0.6, color: themePalette.textMuted }}>{pl.blurb}</div>
                   </div>
                 ))}
