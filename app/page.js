@@ -12,6 +12,7 @@ import SendNotification from './SendNotification'
 import GuidedReflection from './GuidedReflection'
 import MeditationTab from './MeditationTab'
 import BlessingsTab from './BlessingsTab'
+import Goals from './Goals'
 import PrayerMode, { PrayerPeople } from './PrayerMode'
 
 // All 66 books of the Protestant canon, with their USFM code (used to
@@ -1065,6 +1066,13 @@ export default function HomePage() {
   }
 
   // --- Confession & communion logs (personal sacrament tracking) ---
+  async function logToday(kind) {
+    const { data, error } = await supabase.from(`${kind}_log`).insert({ user_id: user.id, log_date: toDateStr(new Date()), note: null }).select().single()
+    if (error) { alert('Could not save: ' + error.message); return }
+    const add = (log) => [data, ...log].sort((a, b) => b.log_date.localeCompare(a.log_date))
+    if (kind === 'confession') setConfessionLog(add)
+    else setCommunionLog(add)
+  }
   async function addConfessionEntry() {
     if (!user) return
     const dateStr = confessionDateDraft || toDateStr(new Date())
@@ -2910,6 +2918,8 @@ export default function HomePage() {
               </button>
             </div>
           </div>
+
+          <Goals userId={user.id} confessionLog={confessionLog} communionLog={communionLog} prayers={prayers} onLog={logToday} style={cardStyle} />
 
           <div style={cardStyle}>
             <h3 style={cardHeaderStyle}>Confession</h3>
