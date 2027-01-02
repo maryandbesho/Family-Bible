@@ -4030,42 +4030,9 @@ export default function HomePage() {
 
       {tab === 'settings' && (
         <div style={{ maxWidth: 480 }}>
-          <button onClick={() => setGuided(true)} style={{ padding: '8px 14px', marginBottom: 24 }}>Start the year-end reflection</button>
-          <Reminders />
-          <StudyNotesSettings />
-          <SendNotification />
-          <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 18, margin: '0 0 4px', color: themePalette.text }}>Backup your data</h3>
-          <p style={{ fontSize: 13, color: themePalette.textMuted, margin: '0 0 12px' }}>
-            Download a personal backup file, or restore one on this account. Import only adds what's missing - it never changes or deletes anything already here.
-          </p>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
-            <button onClick={downloadExport} disabled={exporting} style={{ cursor: 'pointer', padding: '8px 16px' }}>
-              {exporting ? 'Preparing...' : 'Download backup'}
-            </button>
-            <button onClick={() => importFileRef.current && importFileRef.current.click()} disabled={importing}
-              style={{ cursor: 'pointer', padding: '8px 16px' }}>
-              {importing ? 'Restoring...' : 'Restore from backup'}
-            </button>
-            <input ref={importFileRef} type="file" accept="application/json" style={{ display: 'none' }}
-              onChange={(e) => { if (e.target.files && e.target.files[0]) importBackupFile(e.target.files[0]) }} />
-          </div>
-          {importSummary && (
-            <div style={{ fontSize: 12, background: themePalette.surfaceAlt, borderRadius: 8, padding: 10, marginBottom: 32 }}>
-              {importSummary.error ? (
-                <span style={{ color: themePalette.danger }}>Could not restore backup: {importSummary.error}</span>
-              ) : Object.keys(importSummary.added).length === 0 ? (
-                <span>Nothing new to add - everything in that backup is already here.</span>
-              ) : (
-                <div>
-                  <div style={{ fontWeight: 600, marginBottom: 4 }}>Added:</div>
-                  {Object.entries(importSummary.added).map(([cat, n]) => (
-                    <div key={cat}>{n} {cat.replace(/_/g, ' ')}</div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
+          <details style={{ background: themePalette.surface, border: `1px solid ${themePalette.border}`, borderRadius: 16, padding: '14px 16px', marginBottom: 10 }}>
+            <summary style={{ cursor: 'pointer', fontFamily: "'Lora', Georgia, serif", fontSize: 18 }}>Profile and family</summary>
+            <div style={{ paddingTop: 16 }}>
           <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 18, margin: '0 0 4px', color: themePalette.text }}>Your name</h3>
           <p style={{ fontSize: 13, color: themePalette.textMuted, margin: '0 0 12px' }}>
             Shown to family members in the Family Activity feed on Home.
@@ -4111,7 +4078,18 @@ export default function HomePage() {
               </div>
             </div>
           )}
-
+            </div>
+          </details>
+          <details style={{ background: themePalette.surface, border: `1px solid ${themePalette.border}`, borderRadius: 16, padding: '14px 16px', marginBottom: 10 }}>
+            <summary style={{ cursor: 'pointer', fontFamily: "'Lora', Georgia, serif", fontSize: 18 }}>Notifications</summary>
+            <div style={{ paddingTop: 16 }}>
+          <Reminders />
+          <SendNotification />
+            </div>
+          </details>
+          <details style={{ background: themePalette.surface, border: `1px solid ${themePalette.border}`, borderRadius: 16, padding: '14px 16px', marginBottom: 10 }}>
+            <summary style={{ cursor: 'pointer', fontFamily: "'Lora', Georgia, serif", fontSize: 18 }}>Appearance</summary>
+            <div style={{ paddingTop: 16 }}>
           <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 18, margin: '0 0 4px', color: themePalette.text }}>Appearance</h3>
           <p style={{ fontSize: 13, color: themePalette.textMuted, margin: '0 0 20px' }}>
             These settings are saved on this device.
@@ -4198,23 +4176,50 @@ export default function HomePage() {
             }}>
             {kidMode ? '✓ Kid Mode is on' : 'Turn on Kid Mode'}
           </button>
-
-          <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 18, margin: '0 0 4px', color: themePalette.text }}>Daily reading reminder</h3>
+            </div>
+          </details>
+          <details style={{ background: themePalette.surface, border: `1px solid ${themePalette.border}`, borderRadius: 16, padding: '14px 16px', marginBottom: 10 }}>
+            <summary style={{ cursor: 'pointer', fontFamily: "'Lora', Georgia, serif", fontSize: 18 }}>Study notes</summary>
+            <div style={{ paddingTop: 16 }}>
+          <StudyNotesSettings />
+            </div>
+          </details>
+          <details style={{ background: themePalette.surface, border: `1px solid ${themePalette.border}`, borderRadius: 16, padding: '14px 16px', marginBottom: 10 }}>
+            <summary style={{ cursor: 'pointer', fontFamily: "'Lora', Georgia, serif", fontSize: 18 }}>Backup</summary>
+            <div style={{ paddingTop: 16 }}>
+          <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 18, margin: '0 0 4px', color: themePalette.text }}>Backup your data</h3>
           <p style={{ fontSize: 13, color: themePalette.textMuted, margin: '0 0 12px' }}>
-            Home always shows a banner if you haven't read yet today. You can also turn on a browser notification -
-            note this only fires while the app is open in this browser on this device; it can't reach you when the tab or browser is closed.
+            Download a personal backup file, or restore one on this account. Import only adds what's missing - it never changes or deletes anything already here.
           </p>
-          {reminderNotifyOn ? (
-            <button onClick={() => setReminderNotifyOn(false)}
-              style={{ cursor: 'pointer', padding: '8px 16px', borderRadius: 8, border: `2px solid ${resolvedAccent}`, background: themePalette.chip, fontSize: 13, color: themePalette.text, fontWeight: 600 }}>
-              ✓ Browser reminder is on
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+            <button onClick={downloadExport} disabled={exporting} style={{ cursor: 'pointer', padding: '8px 16px' }}>
+              {exporting ? 'Preparing...' : 'Download backup'}
             </button>
-          ) : (
-            <button onClick={enableReminderNotify}
-              style={{ cursor: 'pointer', padding: '8px 16px', borderRadius: 8, border: `1px solid ${themePalette.border}`, background: themePalette.surface, fontSize: 13, color: themePalette.text }}>
-              Turn on browser reminder
+            <button onClick={() => importFileRef.current && importFileRef.current.click()} disabled={importing}
+              style={{ cursor: 'pointer', padding: '8px 16px' }}>
+              {importing ? 'Restoring...' : 'Restore from backup'}
             </button>
+            <input ref={importFileRef} type="file" accept="application/json" style={{ display: 'none' }}
+              onChange={(e) => { if (e.target.files && e.target.files[0]) importBackupFile(e.target.files[0]) }} />
+          </div>
+          {importSummary && (
+            <div style={{ fontSize: 12, background: themePalette.surfaceAlt, borderRadius: 8, padding: 10, marginBottom: 32 }}>
+              {importSummary.error ? (
+                <span style={{ color: themePalette.danger }}>Could not restore backup: {importSummary.error}</span>
+              ) : Object.keys(importSummary.added).length === 0 ? (
+                <span>Nothing new to add - everything in that backup is already here.</span>
+              ) : (
+                <div>
+                  <div style={{ fontWeight: 600, marginBottom: 4 }}>Added:</div>
+                  {Object.entries(importSummary.added).map(([cat, n]) => (
+                    <div key={cat}>{n} {cat.replace(/_/g, ' ')}</div>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
+            </div>
+          </details>
         </div>
       )}
       </div>
