@@ -2815,7 +2815,6 @@ export default function HomePage() {
         <div>
           <div style={{ textAlign: 'center', marginBottom: 20 }}>
             <div style={{ fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', color: themePalette.textMuted }}>{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
-            <div style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 26, marginTop: 6 }}>Peace be with you{profile?.display_name ? `, ${profile.display_name.split(' ')[0]}` : ''}</div>
             <div style={{ width: 48, height: 2, background: '#B8924A', margin: '12px auto 0' }} />
           </div>
 
