@@ -57,7 +57,7 @@ export default function GuidedReflection({ themePalette, fontScale, accent, user
       const prayer = (answers[PRAYER_Q] || '').trim()
       if (prayer && user) {
         const { data, error } = await supabase.from('prayers').insert({
-          user_id: user.id, family_id: familyId || null, title: `🧘 Year-end prayer ${PAST}`, details: prayer, category: 'Other', is_shared: false, is_request: false,
+          user_id: user.id, family_id: familyId || null, title: `Year-end prayer ${PAST}`, details: prayer, category: 'Other', is_shared: false, is_request: false,
         }).select().single()
         if (!error && data) onPrayerSaved?.(data)
       }

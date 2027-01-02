@@ -2,7 +2,9 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 
-const VERSE_MARK = '🧘 Meditation'
+const VERSE_MARK = 'Meditation'
+// Older entries were saved with a symbol before the word; match both.
+const VERSE_PREFIX = /^(\u{1F9D8} )?Meditation\n/u
 const field = { width: '100%', boxSizing: 'border-box', padding: 10, fontSize: 16, borderRadius: 8, border: '1px solid rgba(128,128,128,0.4)', marginBottom: 8 }
 const button = { padding: '8px 14px', fontSize: 14, cursor: 'pointer', marginRight: 8, marginBottom: 8 }
 
@@ -25,8 +27,8 @@ export default function MeditationTab({ onStart, refresh, notes, userId, onDelet
 
   // Verse meditations are stored as notes on the verse; show them here too.
   const fromVerses = (notes || [])
-    .filter((n) => n.user_id === userId && (n.text || '').startsWith(VERSE_MARK))
-    .map((n) => ({ key: `n${n.id}`, id: n.id, verse: true, date: n.created_at, title: `${n.book} ${n.chapter}:${n.verse}`, body: n.text.slice(VERSE_MARK.length).trim() }))
+    .filter((n) => n.user_id === userId && VERSE_PREFIX.test(n.text || ''))
+    .map((n) => ({ key: `n${n.id}`, id: n.id, verse: true, date: n.created_at, title: `${n.book} ${n.chapter}:${n.verse}`, body: n.text.replace(VERSE_PREFIX, '').trim() }))
   const others = reflections.map((r) => ({
     key: `r${r.id}`, id: r.id, answers: r.answers || [], date: r.created_at, title: r.title,
     body: (r.answers || []).map((x) => (x.q ? `${x.q}\n${x.a}` : x.a)).join('\n\n'),
@@ -77,8 +79,8 @@ export default function MeditationTab({ onStart, refresh, notes, userId, onDelet
   let lastDay = null
   return (
     <div style={{ maxWidth: 560 }}>
-      <button onClick={() => setWriting((w) => !w)} style={button}>✍️ Write freely</button>
-      <button onClick={onStart} style={button}>🙏 Year-end reflection</button>
+      <button onClick={() => setWriting((w) => !w)} style={button}>Write freely</button>
+      <button onClick={onStart} style={button}>Year-end reflection</button>
 
       {writing && (
         <div style={{ margin: '8px 0 16px' }}>
@@ -88,7 +90,7 @@ export default function MeditationTab({ onStart, refresh, notes, userId, onDelet
         </div>
       )}
 
-      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="🔍 Search words, verse or date" style={{ ...field, marginTop: 8 }} />
+      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search words, verse or date" style={{ ...field, marginTop: 8 }} />
 
       {items.length === 0 && <p style={{ fontSize: 13, opacity: 0.7 }}>{term ? 'Nothing matches your search.' : 'No meditations saved yet.'}</p>}
       {items.map((item) => {
@@ -100,7 +102,7 @@ export default function MeditationTab({ onStart, refresh, notes, userId, onDelet
             {showDay && <h3 style={{ fontSize: 14, margin: '20px 0 4px' }}>{day}</h3>}
             <div style={{ borderTop: '1px solid rgba(128,128,128,0.3)', padding: '12px 0' }}>
               <div onClick={() => setOpen(open === item.key ? null : item.key)} style={{ cursor: 'pointer', fontWeight: 600 }}>
-                {item.verse ? '📖 ' : '✍️ '}{item.title}
+                {item.title}
               </div>
               {open === item.key && draft?.key === item.key && (
                 <div style={{ marginTop: 8 }}>

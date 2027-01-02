@@ -1579,7 +1579,7 @@ export default function HomePage() {
       if (prayer.trim()) parts.push(`Turned into a prayer: ${prayer.trim()}`)
 
       if (parts.length > 0) {
-        const text = `🧘 Meditation\n${parts.join('\n\n')}`
+        const text = `Meditation\n${parts.join('\n\n')}`
         const payload = {
           user_id: user.id,
           family_id: profile?.family_id || null,
@@ -2143,16 +2143,16 @@ export default function HomePage() {
           ))}
           <button onClick={() => setBookmarkHere(book, chapter, vn)} style={{ fontSize: 12, cursor: 'pointer' }}>Bookmark this verse</button>
           <button onClick={() => p.setThemeMenuOpen(!p.themeMenuOpen)} style={{ fontSize: 12, cursor: 'pointer' }}>
-            🏷 Theme{themesForVerse(book, chapter, vn).length > 0 ? ` (${themesForVerse(book, chapter, vn).length})` : ''}
+            Theme{themesForVerse(book, chapter, vn).length > 0 ? ` (${themesForVerse(book, chapter, vn).length})` : ''}
           </button>
           <button onClick={() => startMeditation(book, chapter, vn, text)} style={{ fontSize: 12, cursor: 'pointer' }}>
-            🧘 Meditate
+            Meditate
           </button>
           <button onClick={() => addMemoryVerse(book, chapter, vn)} style={{ fontSize: 12, cursor: 'pointer' }}>
-            📇 Memorize
+            Memorize
           </button>
           <button onClick={() => p.setPrayerMenuOpen(!p.prayerMenuOpen)} style={{ fontSize: 12, cursor: 'pointer' }}>
-            🙏 Prayer{prayersForVerse(book, chapter, vn).length > 0 ? ` (${prayersForVerse(book, chapter, vn).length})` : ''}
+            Prayer{prayersForVerse(book, chapter, vn).length > 0 ? ` (${prayersForVerse(book, chapter, vn).length})` : ''}
           </button>
         </div>
 
@@ -2161,7 +2161,7 @@ export default function HomePage() {
             {prayersForVerse(book, chapter, vn).map((pr) => (
               <div key={pr.id} onClick={() => setTab('prayers')}
                 style={{ fontSize: 12, marginBottom: 4, cursor: 'pointer', opacity: pr.is_answered ? 0.55 : 1 }}>
-                🙏 {pr.is_answered ? '✅ ' : ''}{pr.title}{pr.is_shared ? ' · Family' : ''}
+                {pr.is_answered ? '✓ ' : ''}{pr.title}{pr.is_shared ? ' · Family' : ''}
               </div>
             ))}
           </div>
@@ -2199,7 +2199,7 @@ export default function HomePage() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
               {themesForVerse(book, chapter, vn).map((t) => (
                 <span key={t.id} style={{ fontSize: 11, background: themePalette.chip, borderRadius: 12, padding: '2px 8px', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  📁 {t.theme}
+                  {t.theme}
                   <button onClick={() => removeVerseTheme(t.id)} style={{ border: 'none', background: 'none', cursor: 'pointer', fontSize: 11, padding: 0, lineHeight: 1, opacity: 0.6 }}>✕</button>
                 </span>
               ))}
@@ -2336,7 +2336,7 @@ export default function HomePage() {
           </span>
           <OsbNote book={p.book} chapter={p.chapter} verse={v.n} />
           {notesHere.length > 0 && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.6, fontFamily: "'Inter', system-ui, sans-serif" }}>Notes: {notesHere.length}</span>}
-          {prayersForVerse(p.book, p.chapter, v.n).length > 0 && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.6, fontFamily: "'Inter', system-ui, sans-serif" }}>🙏 {prayersForVerse(p.book, p.chapter, v.n).length}</span>}
+          {prayersForVerse(p.book, p.chapter, v.n).length > 0 && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.6, fontFamily: "'Inter', system-ui, sans-serif" }}>{prayersForVerse(p.book, p.chapter, v.n).length}</span>}
 
           {isSelected && renderVerseToolbar(p, p.book, p.chapter, v.n, v.t, notesHere)}
         </div>
@@ -2663,7 +2663,7 @@ export default function HomePage() {
                   </span><OsbNote book={book} chapter={chapter} verse={n} /></>
                 ) : <span style={{ opacity: 0.4, fontSize: 13 }}>—</span>}
                 {notesHere.length > 0 && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.6, fontFamily: "'Inter', system-ui, sans-serif" }}>Notes: {notesHere.length}</span>}
-                {prayersForVerse(book, chapter, n).length > 0 && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.6, fontFamily: "'Inter', system-ui, sans-serif" }}>🙏 {prayersForVerse(book, chapter, n).length}</span>}
+                {prayersForVerse(book, chapter, n).length > 0 && <span style={{ marginLeft: 6, fontSize: 11, opacity: 0.6, fontFamily: "'Inter', system-ui, sans-serif" }}>{prayersForVerse(book, chapter, n).length}</span>}
               </div>
               <div style={{ marginBottom: 12, paddingBottom: 4, borderBottom: `1px solid ${themePalette.hairline}`, ...cellStyle(rightEntry.dir) }} dir={rightEntry.dir === 'rtl' ? 'rtl' : 'ltr'}>
                 {rightByN[n] !== undefined ? (
@@ -2729,14 +2729,12 @@ export default function HomePage() {
   const visibleNavTabs = kidMode ? ALL_NAV_TABS.filter((t) => KID_MODE_TABS.includes(t.key)) : ALL_NAV_TABS
   // Phone bottom bar: four main tabs, everything else under More.
   const BOTTOM_KEYS = ['home', 'read', 'meditation', 'prayers']
-  const BOTTOM_ICONS = { home: '🏠', read: '📖', meditation: '🕊️', prayers: '🙏', characters: '👥', map: '🗺️', themes: '🏷️', memorize: '📇', settings: '⚙️', blessings: '✨' }
   const bottomTabs = visibleNavTabs.filter((t) => BOTTOM_KEYS.includes(t.key))
   const moreTabs = visibleNavTabs.filter((t) => !BOTTOM_KEYS.includes(t.key))
   const moreActive = showMore || moreTabs.some((t) => t.key === tab)
-  const bottomButton = (key, label, icon, active, onClick) => (
+  const bottomButton = (key, label, active, onClick) => (
     <button key={key} onClick={onClick}
-      style={{ flex: 1, minWidth: 0, cursor: 'pointer', background: 'none', border: 'none', padding: '8px 2px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 11, fontWeight: active ? 700 : 400, color: active ? themePalette.text : themePalette.textMuted, borderTop: active ? `3px solid ${resolvedAccent}` : '3px solid transparent' }}>
-      <span style={{ fontSize: 20 }}>{icon}</span>
+      style={{ flex: 1, minWidth: 0, cursor: 'pointer', background: 'none', border: 'none', padding: '14px 2px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 13, fontWeight: active ? 700 : 400, color: active ? themePalette.text : themePalette.textMuted, borderTop: active ? `3px solid ${resolvedAccent}` : '3px solid transparent' }}>
       <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
@@ -2795,7 +2793,7 @@ export default function HomePage() {
               display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
               background: themePalette.chip, border: `1px solid ${themePalette.border}`, borderRadius: 10, padding: '12px 16px', marginBottom: 20,
             }}>
-              <span style={{ fontSize: 13 }}>📅 You haven't read today yet.</span>
+              <span style={{ fontSize: 13 }}>You haven't read today yet.</span>
               <button onClick={() => openTab('read')}
                 style={{ cursor: 'pointer', fontSize: 13, padding: '6px 14px', borderRadius: 8, border: 'none', background: resolvedAccent, color: resolvedOnAccent }}>
                 Go read →
@@ -2804,7 +2802,7 @@ export default function HomePage() {
           )}
 
           <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>✨ Verse of the Day</h3>
+            <h3 style={cardHeaderStyle}>Verse of the Day</h3>
             <div style={{ fontSize: 13, color: themePalette.textMuted, marginBottom: 8 }}>
               {votd.book} {votd.chapter}:{votd.verse}
             </div>
@@ -2823,7 +2821,7 @@ export default function HomePage() {
           </div>
 
           <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>🔥 Reading Streak</h3>
+            <h3 style={cardHeaderStyle}>Reading Streak</h3>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 12 }}>
               <div style={{ fontSize: 40, fontWeight: 700, color: resolvedAccent, lineHeight: 1, fontFamily: "'Lora', Georgia, serif" }}>{readingStreak}</div>
               <div style={{ fontSize: 14, color: themePalette.textMuted }}>{readingStreak === 1 ? 'day' : 'days'} in a row</div>
@@ -2845,7 +2843,7 @@ export default function HomePage() {
           </div>
 
           <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>📖 Reading Plan</h3>
+            <h3 style={cardHeaderStyle}>Reading Plan</h3>
             {bookmark && (
               <div style={{ fontSize: 13, color: themePalette.textMuted, marginBottom: 12 }}>
                 Currently reading: <strong style={{ color: themePalette.text }}>{bookmark.book} {bookmark.chapter}:{bookmark.verse}</strong>
@@ -2868,7 +2866,7 @@ export default function HomePage() {
                       <button onClick={() => goToPlanItem(item)}
                         style={{ cursor: 'pointer', background: 'none', border: 'none', textAlign: 'left', flex: 1, padding: 0, fontFamily: "'Inter', system-ui, sans-serif" }}>
                         <span style={{ fontSize: 13, color: isDone ? themePalette.textMuted : themePalette.text, textDecoration: isDone ? 'line-through' : 'none' }}>
-                          {isDone ? '✓ ' : isCurrent ? '📍 ' : ''}{item.book} {item.chapter}{item.label ? ` — ${item.label}` : ''}
+                          {isDone ? '✓ ' : isCurrent ? '› ' : ''}{item.book} {item.chapter}{item.label ? ` — ${item.label}` : ''}
                         </span>
                       </button>
                       <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
@@ -2897,7 +2895,7 @@ export default function HomePage() {
           </div>
 
           <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>✝️ Confession</h3>
+            <h3 style={cardHeaderStyle}>Confession</h3>
             {confessionLog.length > 0 ? (
               <div style={{ marginBottom: 12 }}>
                 <div style={{ fontSize: 15, color: themePalette.text }}>
@@ -2937,7 +2935,7 @@ export default function HomePage() {
           </div>
 
           <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>🍞 Communion</h3>
+            <h3 style={cardHeaderStyle}>Communion</h3>
             {communionLog.length > 0 ? (
               <div style={{ marginBottom: 12 }}>
                 <div style={{ fontSize: 15, color: themePalette.text }}>
@@ -2989,7 +2987,7 @@ export default function HomePage() {
           </div>
 
           <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>👪 Family Activity</h3>
+            <h3 style={cardHeaderStyle}>Family Activity</h3>
             {activityFeed.length === 0 ? (
               <p style={{ fontSize: 13, color: themePalette.textMuted, margin: 0 }}>
                 Nothing shared with the family yet. Notes and prayers marked "Family" will show up here.
@@ -3002,7 +3000,7 @@ export default function HomePage() {
                       <strong>{nameFor(item.userId)}</strong>{' '}
                       {item.kind === 'note' && <>added a note on {item.book} {item.chapter}:{item.verse}</>}
                       {item.kind === 'prayer' && <>shared a prayer: "{item.title}"</>}
-                      {item.kind === 'prayer_answered' && <>marked "{item.title}" as answered 🙏</>}
+                      {item.kind === 'prayer_answered' && <>marked "{item.title}" as answered </>}
                       {item.kind === 'summary' && <>updated the summary for {item.book} {item.chapter}</>}
                     </span>
                     <span style={{ color: themePalette.textMuted, whiteSpace: 'nowrap', fontSize: 11 }}>{relativeTime(item.ts)}</span>
@@ -3019,7 +3017,7 @@ export default function HomePage() {
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
         <button onClick={() => setShowReadSearch((s) => !s)}
           style={{ cursor: 'pointer', fontSize: 13, padding: '6px 10px', borderRadius: 6, border: `1px solid ${themePalette.border}`, background: showReadSearch ? themePalette.chip : themePalette.surface, color: themePalette.text }}>
-          🔍 {showReadSearch ? 'Close search' : 'Search'}
+          {showReadSearch ? 'Close search' : 'Search'}
         </button>
       </div>
 
@@ -3084,7 +3082,7 @@ export default function HomePage() {
                 background: isBookmarked ? themePalette.chip : themePalette.surface,
                 color: themePalette.text, display: 'block', width: '100%', boxSizing: 'border-box',
               }}>
-              {isBookmarked ? '🔖 ' : ''}{b}
+              {isBookmarked ? '• ' : ''}{b}
             </button>
           )
         }
@@ -3094,7 +3092,7 @@ export default function HomePage() {
         <div>
           {bookmark && (
             <p style={{ fontSize: 13, marginBottom: 16 }}>
-              🔖 Resume: {bookmark.book} {bookmark.chapter}:{bookmark.verse}{' '}
+              Resume: {bookmark.book} {bookmark.chapter}:{bookmark.verse}{' '}
               <button
                 onClick={() => { setBook(bookmark.book); setChapter(bookmark.chapter); setSelectedVerse(bookmark.verse); setReadStage('reading') }}
                 style={{ cursor: 'pointer' }}>
@@ -3150,7 +3148,7 @@ export default function HomePage() {
                   }}>
                   {c}
                   {isBookmarkedChapter && (
-                    <span style={{ position: 'absolute', top: -6, right: -2, fontSize: 10 }}>🔖</span>
+                    <span style={{ position: 'absolute', top: -6, right: -2, fontSize: 10 }}>•</span>
                   )}
                 </button>
               )
@@ -3164,7 +3162,7 @@ export default function HomePage() {
       <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
         <button onClick={() => { setReadStage('books'); setBrowserSelectedBook(null) }}
           style={{ fontSize: 12, cursor: 'pointer' }}>
-          📖 Browse books
+          Browse books
         </button>
         <select value={book} onChange={(e) => { setBook(e.target.value); setChapter(chaptersFor(e.target.value)[0]); setSelectedVerse(null) }}>
           {BOOK_LIST.map((b) => <option key={b} value={b}>{b}</option>)}
@@ -3206,11 +3204,11 @@ export default function HomePage() {
         </div>
         <button onClick={showParallelLanguages}
           style={{ fontSize: 12, cursor: 'pointer' }}>
-          🌐 English + Arabic
+          English + Arabic
         </button>
         <button onClick={() => { setSplitOn((s) => !s); if (splitOn) setMirrorPassage(false) }}
           style={{ marginLeft: 'auto', fontSize: 12, cursor: 'pointer' }}>
-          {splitOn ? '✕ Exit split view' : '⬛ Split view'}
+          {splitOn ? '✕ Exit split view' : 'Split view'}
         </button>
       </div>
 
@@ -3374,10 +3372,10 @@ export default function HomePage() {
                   ) : (
                     <div style={{ display: 'flex', gap: 10 }}>
                       <button onClick={() => gradeMemoryVerse(card.id, true)} style={{ cursor: 'pointer', padding: '8px 16px' }}>
-                        ✅ Got it
+                        Got it
                       </button>
                       <button onClick={() => gradeMemoryVerse(card.id, false)} style={{ cursor: 'pointer', padding: '8px 16px' }}>
-                        🔁 Still learning
+                        Still learning
                       </button>
                     </div>
                   )}
@@ -3387,7 +3385,7 @@ export default function HomePage() {
           </div>
 
           <div style={cardStyle}>
-            <h3 style={cardHeaderStyle}>➕ Add a verse</h3>
+            <h3 style={cardHeaderStyle}>Add a verse</h3>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               <select value={memoryAddBook} onChange={(e) => { setMemoryAddBook(e.target.value); setMemoryAddChapter(chaptersFor(e.target.value)[0]) }}>
                 {BOOK_LIST.map((b) => <option key={b} value={b}>{b}</option>)}
@@ -3432,10 +3430,10 @@ export default function HomePage() {
         <div>
           <button onClick={() => setPraying(true)}
             style={{ width: '100%', cursor: 'pointer', padding: 18, marginBottom: 20, borderRadius: 16, border: 'none', background: resolvedAccent, color: resolvedOnAccent, fontSize: 17, fontWeight: 600 }}>
-            🙏 Enter prayer mode
+            Enter prayer mode
           </button>
           <div style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
-            {[['people', '👥 People'], ['active', '🤲 Active'], ['answered', '✅ Answered']].map(([key, label]) => (
+            {[['people', 'People'], ['active', 'Active'], ['answered', 'Answered']].map(([key, label]) => (
               <button key={key} onClick={() => setPrayerList(key)}
                 style={{ flex: 1, cursor: 'pointer', padding: '10px 4px', borderRadius: 10, fontSize: 14, color: themePalette.text, background: prayerList === key ? themePalette.chip : themePalette.surface, fontWeight: prayerList === key ? 700 : 400, border: prayerList === key ? `2px solid ${resolvedAccent}` : `1px solid ${themePalette.border}` }}>
                 {label}
@@ -3527,7 +3525,7 @@ export default function HomePage() {
               {p.details && <div style={{ marginTop: 2 }}>{p.details}</div>}
               {p.verse_book && (
                 <div style={{ fontSize: 11, opacity: 0.7, marginTop: 2 }}>
-                  📖 {p.verse_book} {p.verse_chapter}:{p.verse_verse}
+                  {p.verse_book} {p.verse_chapter}:{p.verse_verse}
                 </div>
               )}
               <div style={{ fontSize: 11, opacity: 0.5, marginTop: 4 }}>{new Date(p.created_at).toLocaleDateString()}</div>
@@ -3583,7 +3581,7 @@ export default function HomePage() {
             <div key={p.id} style={{ fontSize: 13, marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${themePalette.hairline}` }}>
               <strong>{p.title}</strong>
               {p.details && <div style={{ marginTop: 2, whiteSpace: 'pre-wrap' }}>{p.details}</div>}
-              {p.verse_book && <div style={{ fontSize: 11, opacity: 0.7, marginTop: 2 }}>📖 {p.verse_book} {p.verse_chapter}:{p.verse_verse}</div>}
+              {p.verse_book && <div style={{ fontSize: 11, opacity: 0.7, marginTop: 2 }}>{p.verse_book} {p.verse_chapter}:{p.verse_verse}</div>}
               <div style={{ fontSize: 11, opacity: 0.5, marginTop: 4 }}>{new Date(p.created_at).toLocaleDateString()}{p.is_shared ? ' · Family' : ''}</div>
               {p.user_id === user.id && (
                 <button onClick={() => deletePrayer(p.id)} style={{ fontSize: 11, color: themePalette.danger, background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginTop: 6 }}>Delete</button>
@@ -3611,7 +3609,7 @@ export default function HomePage() {
                 {allThemeNames.map((name) => (
                   <button key={name} onClick={() => setActiveTheme(name)}
                     style={{ cursor: 'pointer', padding: '10px 14px', borderRadius: 8, background: themePalette.surfaceAlt, border: 'none', fontSize: 13, textAlign: 'left' }}>
-                    📁 {name}{' '}
+                    {name}{' '}
                     <span style={{ opacity: 0.6, fontSize: 11 }}>
                       ({verseThemes.filter((t) => t.theme === name).length})
                     </span>
@@ -3625,7 +3623,7 @@ export default function HomePage() {
                 style={{ fontSize: 12, cursor: 'pointer', background: 'none', border: 'none', textDecoration: 'underline', marginBottom: 12, padding: 0 }}>
                 ← All themes
               </button>
-              <h3 style={{ fontSize: 15, margin: '0 0 12px' }}>📁 {activeTheme}</h3>
+              <h3 style={{ fontSize: 15, margin: '0 0 12px' }}>{activeTheme}</h3>
               {verseThemes.filter((t) => t.theme === activeTheme).length === 0 && (
                 <p style={{ fontSize: 13, opacity: 0.6 }}>No verses left in this folder.</p>
               )}
@@ -3765,7 +3763,7 @@ export default function HomePage() {
                 }}>
                 <div style={{ fontSize: 14, fontWeight: p.significance === 'major' ? 600 : 400, lineHeight: 1.25 }}>{p.name}</div>
                 {caption && <div style={{ fontSize: 11, color: themePalette.textMuted, marginTop: 2 }}>{caption}</div>}
-                {characterNotes[p.id] && <div style={{ fontSize: 10, color: themePalette.textMuted, marginTop: 2 }}>📝 note</div>}
+                {characterNotes[p.id] && <div style={{ fontSize: 10, color: themePalette.textMuted, marginTop: 2 }}>note</div>}
               </button>
             )
             const section = (label, cards) => cards.length === 0 ? null : (
@@ -3813,7 +3811,7 @@ export default function HomePage() {
                         cursor: 'pointer', padding: '7px 12px', borderRadius: 8, fontSize: 12,
                         border: `1px solid ${themePalette.border}`, background: themePalette.surfaceAlt, color: themePalette.text,
                       }}>
-                      📍 Show in family tree
+                      Show in family tree
                     </button>
                     {(childMap[f.id] || []).length > 0 && (
                       <button onClick={() => showBranchInTree(f.id)}
@@ -3821,7 +3819,7 @@ export default function HomePage() {
                           cursor: 'pointer', padding: '7px 12px', borderRadius: 8, fontSize: 12,
                           border: `1px solid ${themePalette.border}`, background: themePalette.surfaceAlt, color: themePalette.text,
                         }}>
-                        🌿 Show only {f.name}'s family line
+                        Show only {f.name}'s family line
                       </button>
                     )}
                   </div>
@@ -3995,7 +3993,7 @@ export default function HomePage() {
                           {c.impliedGapFrom && treeIds.has(c.impliedGapFrom) && !c.parentIds.some((pid) => treeIds.has(pid)) && (
                             <div style={{ fontSize: 10, color: themePalette.textMuted, marginTop: 2 }}>⋯ {getCharacter(c.impliedGapFrom)?.name}'s line</div>
                           )}
-                          {characterNotes[c.id] && <div style={{ fontSize: 10, color: themePalette.textMuted, marginTop: 2 }}>📝 note</div>}
+                          {characterNotes[c.id] && <div style={{ fontSize: 10, color: themePalette.textMuted, marginTop: 2 }}>note</div>}
                         </button>
                         <button
                           title="Hide this person"
@@ -4070,7 +4068,7 @@ export default function HomePage() {
                                   color: themePalette.text, fontWeight: c.significance === 'major' ? 600 : 400,
                                   fontFamily: "'Inter', system-ui, sans-serif",
                                 }}>
-                                {c.name}{characterNotes[c.id] ? ' 📝' : ''}
+                                {c.name}{characterNotes[c.id] ? ' ' : ''}
                               </button>
                               <button
                                 title="Hide this person"
@@ -4116,7 +4114,7 @@ export default function HomePage() {
                       cursor: 'pointer', padding: '7px 12px', borderRadius: 8, fontSize: 12, marginBottom: 14,
                       border: `1px solid ${themePalette.border}`, background: themePalette.surfaceAlt, color: themePalette.text,
                     }}>
-                    🌿 Show only {c.name}'s family line
+                    Show only {c.name}'s family line
                   </button>
                 )}
 
@@ -4191,7 +4189,7 @@ export default function HomePage() {
 
       {tab === 'settings' && (
         <div style={{ maxWidth: 480 }}>
-          <button onClick={() => setGuided(true)} style={{ padding: '8px 14px', marginBottom: 24 }}>🙏 Start the year-end reflection</button>
+          <button onClick={() => setGuided(true)} style={{ padding: '8px 14px', marginBottom: 24 }}>Start the year-end reflection</button>
           <Reminders />
           <StudyNotesSettings />
           <SendNotification />
@@ -4201,11 +4199,11 @@ export default function HomePage() {
           </p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
             <button onClick={downloadExport} disabled={exporting} style={{ cursor: 'pointer', padding: '8px 16px' }}>
-              {exporting ? 'Preparing...' : '⬇ Download backup'}
+              {exporting ? 'Preparing...' : 'Download backup'}
             </button>
             <button onClick={() => importFileRef.current && importFileRef.current.click()} disabled={importing}
               style={{ cursor: 'pointer', padding: '8px 16px' }}>
-              {importing ? 'Restoring...' : '⬆ Restore from backup'}
+              {importing ? 'Restoring...' : 'Restore from backup'}
             </button>
             <input ref={importFileRef} type="file" accept="application/json" style={{ display: 'none' }}
               onChange={(e) => { if (e.target.files && e.target.files[0]) importBackupFile(e.target.files[0]) }} />
@@ -4390,12 +4388,12 @@ export default function HomePage() {
           <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 901, background: themePalette.surface, borderTop: `1px solid ${themePalette.border}`, paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
             {showMore && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, padding: 12, borderBottom: `1px solid ${themePalette.border}` }}>
-                {moreTabs.map((t) => bottomButton(t.key, t.label, BOTTOM_ICONS[t.key], tab === t.key, () => openTab(t.key)))}
+                {moreTabs.map((t) => bottomButton(t.key, t.label, tab === t.key, () => openTab(t.key)))}
               </div>
             )}
             <div style={{ display: 'flex' }}>
-              {bottomTabs.map((t) => bottomButton(t.key, t.label, BOTTOM_ICONS[t.key], !showMore && tab === t.key, () => openTab(t.key)))}
-              {bottomButton('more', 'More', '☰', moreActive, () => setShowMore((v) => !v))}
+              {bottomTabs.map((t) => bottomButton(t.key, t.label, !showMore && tab === t.key, () => openTab(t.key)))}
+              {bottomButton('more', 'More', moreActive, () => setShowMore((v) => !v))}
             </div>
           </div>
         </>

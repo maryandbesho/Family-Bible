@@ -52,7 +52,7 @@ export default function BlessingsTab() {
             </>
           ) : (
             <>
-              <div style={{ whiteSpace: 'pre-wrap' }}>✨ {b.text}</div>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{b.text}</div>
               <div style={{ fontSize: 12, opacity: 0.6, margin: '4px 0 8px' }}>{new Date(`${b.blessed_on}T12:00:00`).toLocaleDateString()}</div>
               <button onClick={() => setEditing({ id: b.id, text: b.text, blessed_on: b.blessed_on })} style={{ fontSize: 12, marginRight: 8 }}>Edit</button>
               <button onClick={() => remove(b.id)} style={{ fontSize: 12 }}>Delete</button>

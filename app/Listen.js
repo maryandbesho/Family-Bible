@@ -61,7 +61,7 @@ export default function Listen({ verses, lang }) {
   return (
     <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
       {state === 'idle'
-        ? <button onClick={play} style={{ fontSize: 12, cursor: 'pointer' }}>🔊 Listen</button>
+        ? <button onClick={play} style={{ fontSize: 12, cursor: 'pointer' }}>Listen</button>
         : <>
             <button onClick={pauseResume} style={{ fontSize: 12, cursor: 'pointer' }}>{state === 'playing' ? '⏸ Pause' : '▶ Resume'}</button>
             <button onClick={stop} style={{ fontSize: 12, cursor: 'pointer' }}>■ Stop</button>

@@ -113,7 +113,7 @@ export function OsbNote({ book, chapter, verse }) {
   if (!text) return null
   return (
     <>
-      <button onClick={() => setOpen(!open)} aria-label="Study note" style={{ marginLeft: 6, border: 'none', background: 'none', cursor: 'pointer', fontSize: 14 }}>📖</button>
+      <button onClick={() => setOpen(!open)} aria-label="Study note" style={{ marginLeft: 6, border: 'none', background: 'none', cursor: 'pointer', fontSize: 14 }}>Note</button>
       {open && (
         <div dir="ltr" style={{ margin: '6px 0', padding: 12, borderLeft: '3px solid #B0342C', fontSize: 15, textAlign: 'left', whiteSpace: 'pre-wrap' }}>{text}</div>
       )}
@@ -137,7 +137,7 @@ export default function StudyNotesSettings() {
       await pdf.destroy()
       await store('readwrite', (s) => s.put(found, 'notes'))
       publish(found)
-      setStatus('Done. Look for 📖 beside verses.')
+      setStatus('Done. Look for “Note” beside verses.')
     } catch (err) { setStatus(`Could not load the book: ${err.message}`) }
   }
 
