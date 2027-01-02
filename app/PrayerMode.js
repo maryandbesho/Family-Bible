@@ -8,7 +8,6 @@ const field = { width: '100%', boxSizing: 'border-box', padding: 10, fontSize: 1
 // The list of people, managed on the Prayers tab so nothing interrupts the prayer itself.
 export function PrayerPeople() {
   const supabase = createClient()
-  const [open, setOpen] = useState(false)
   const [people, setPeople] = useState([])
   const [person, setPerson] = useState({ id: null, name: '', reason: '' })
   const load = async () => {
@@ -31,10 +30,8 @@ export function PrayerPeople() {
   }
   const small = { fontSize: 12, marginLeft: 8, cursor: 'pointer' }
   return (
-    <div style={{ marginBottom: 20 }}>
-      <button onClick={() => setOpen((o) => !o)} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: 14, padding: 0 }}>{open ? '▾' : '▸'} People I pray for ({people.length})</button>
-      {open && (
-        <div style={{ marginTop: 8 }}>
+    <div>
+      {people.length === 0 && <p style={{ fontSize: 13, opacity: 0.6 }}>No one on your list yet.</p>}
           {people.map((p) => (
             <div key={p.id} style={{ display: 'flex', alignItems: 'center', padding: '6px 0' }}>
               <span style={{ flex: 1 }}>{p.name}{p.reason && <span style={{ display: 'block', fontSize: 12, opacity: 0.7 }}>{p.reason}</span>}</span>
@@ -45,8 +42,6 @@ export function PrayerPeople() {
           <input value={person.name} onChange={(e) => setPerson({ ...person, name: e.target.value })} placeholder="Name" style={field} />
           <input value={person.reason} onChange={(e) => setPerson({ ...person, reason: e.target.value })} placeholder="Why? (e.g. to feel loved)" style={field} />
           <button onClick={save} disabled={!person.name.trim()} style={small}>{person.id ? 'Save changes' : '+ Add person'}</button>
-        </div>
-      )}
     </div>
   )
 }
@@ -68,7 +63,7 @@ export default function PrayerMode({ user, familyId, requests, categories, onPra
     })
   }, [])
 
-  const screens = ['still', 'thanks', 'heart', ...(people || []).map((p) => p.id), 'requests', 'amen']
+  const screens = ['still', 'thanks', 'heart', ...(people?.length ? people.map((p) => p.id) : ['others']), 'requests', 'amen']
   const screen = screens[i]
   const person = (people || []).find((p) => p.id === screen)
   const next = () => { if (people && screen !== 'amen') setI(i + 1) }
@@ -91,6 +86,7 @@ export default function PrayerMode({ user, familyId, requests, categories, onPra
     if (said('thanks')) parts.push(`Lord, thank You for ${said('thanks')}`)
     if (said('heart')) parts.push(`Today I’m carrying ${said('heart')}`)
     ;(people || []).forEach((p) => parts.push(`Lord, I lift up ${p.name}.${p.reason ? ` (${p.reason})` : ''}${said(p.id) ? ` ${said(p.id)}` : ''}`))
+    if (said('others')) parts.push(`Lord, I lift up ${said('others')}`)
     const asked = requests.filter((p) => picked.includes(p.id)).map((p) => p.title)
     if (asked.length) parts.push(`Father, I ask You for: ${asked.join(', ')}`)
     setBusy(true)
@@ -125,6 +121,7 @@ export default function PrayerMode({ user, familyId, requests, categories, onPra
           {screen === 'thanks' && <><div style={line}>Lord, thank You for…</div>{write('thanks', '')}</>}
           {screen === 'heart' && <><div style={line}>Today I’m carrying…</div>{write('heart', 'Tell Him all about it')}</>}
           {person && <><div style={line}>Lord, I lift up <span style={{ color: GOLD }}>{person.name}</span>.</div>{person.reason && <div style={{ opacity: 0.7, marginBottom: 16 }}>{person.reason}</div>}{write(person.id, 'Your own words, if you like')}</>}
+          {screen === 'others' && <><div style={line}>Lord, I lift up…</div>{write('others', 'Who is on your heart?')}<div style={{ opacity: 0.6, fontSize: 13, marginTop: 12 }}>To see names here every time, add them to your People list on the Prayers tab.</div></>}
           {screen === 'requests' && (
             <div onClick={stop}>
               <div style={line}>Father, I ask You for…</div>

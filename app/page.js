@@ -434,6 +434,8 @@ export default function HomePage() {
   const [showAnswered, setShowAnswered] = useState(false)
   const [prayerIsRequest, setPrayerIsRequest] = useState(true) // this form adds requests; prayers happen in prayer mode
   const [praying, setPraying] = useState(false)
+  const [prayerList, setPrayerList] = useState('people')
+  const [showPast, setShowPast] = useState(false)
   const [prayerTitle, setPrayerTitle] = useState('')
   const [prayerDetails, setPrayerDetails] = useState('')
   const [prayerCategory, setPrayerCategory] = useState('Family')
@@ -3432,7 +3434,16 @@ export default function HomePage() {
             style={{ width: '100%', cursor: 'pointer', padding: 18, marginBottom: 20, borderRadius: 16, border: 'none', background: resolvedAccent, color: resolvedOnAccent, fontSize: 17, fontWeight: 600 }}>
             🙏 Enter prayer mode
           </button>
-          <PrayerPeople />
+          <div style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
+            {[['people', '👥 People'], ['active', '🤲 Active'], ['answered', '✅ Answered']].map(([key, label]) => (
+              <button key={key} onClick={() => setPrayerList(key)}
+                style={{ flex: 1, cursor: 'pointer', padding: '10px 4px', borderRadius: 10, fontSize: 14, color: themePalette.text, background: prayerList === key ? themePalette.chip : themePalette.surface, fontWeight: prayerList === key ? 700 : 400, border: prayerList === key ? `2px solid ${resolvedAccent}` : `1px solid ${themePalette.border}` }}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {prayerList === 'people' && <PrayerPeople />}
+          {prayerList === 'active' && (<>
           <div style={{ background: themePalette.surfaceAlt, borderRadius: 8, padding: 12, marginBottom: 20 }}>
             <h3 style={{ fontSize: 14, margin: '0 0 8px' }}>Add a request</h3>
             <input value={prayerTitle} onChange={(e) => setPrayerTitle(e.target.value)} placeholder={prayerIsRequest ? 'What are you asking God for?' : 'Title (optional)'}
@@ -3535,27 +3546,13 @@ export default function HomePage() {
             </div>
           ))}
 
-          <h3 style={{ fontSize: 15, margin: '20px 0 8px' }}>My prayers</h3>
-          {prayers.filter((p) => !p.is_request).length === 0 && (
-            <p style={{ fontSize: 13, opacity: 0.6 }}>No prayers written yet.</p>
-          )}
-          {prayers.filter((p) => !p.is_request).map((p) => (
-            <div key={p.id} style={{ fontSize: 13, marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${themePalette.hairline}` }}>
-              <strong>{p.title}</strong>
-              {p.details && <div style={{ marginTop: 2, whiteSpace: 'pre-wrap' }}>{p.details}</div>}
-              {p.verse_book && <div style={{ fontSize: 11, opacity: 0.7, marginTop: 2 }}>📖 {p.verse_book} {p.verse_chapter}:{p.verse_verse}</div>}
-              <div style={{ fontSize: 11, opacity: 0.5, marginTop: 4 }}>{new Date(p.created_at).toLocaleDateString()}{p.is_shared ? ' · Family' : ''}</div>
-              {p.user_id === user.id && (
-                <button onClick={() => deletePrayer(p.id)} style={{ fontSize: 11, color: themePalette.danger, background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginTop: 6 }}>Delete</button>
-              )}
-            </div>
-          ))}
+          </>)}
 
-          <div style={{ marginTop: 20 }}>
-            <button onClick={() => setShowAnswered((s) => !s)} style={{ fontSize: 13, cursor: 'pointer', background: 'none', border: 'none', textDecoration: 'underline' }}>
-              {showAnswered ? 'Hide' : 'Show'} answered prayers ({prayers.filter((p) => p.is_request && p.is_answered).length})
-            </button>
-            {showAnswered && prayers.filter((p) => p.is_request && p.is_answered).map((p) => (
+          {prayerList === 'answered' && (<>
+          {prayers.filter((p) => p.is_request && p.is_answered).length === 0 && (
+            <p style={{ fontSize: 13, opacity: 0.6 }}>No answered prayers yet.</p>
+          )}
+          {prayers.filter((p) => p.is_request && p.is_answered).map((p) => (
               <div key={p.id} style={{ fontSize: 13, marginTop: 10, paddingBottom: 10, borderBottom: `1px solid ${themePalette.hairline}`, opacity: 0.75 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                   <strong>{p.title}</strong>
@@ -3573,7 +3570,28 @@ export default function HomePage() {
                 )}
               </div>
             ))}
-          </div>
+          </>)}
+
+          <button onClick={() => setShowPast((v) => !v)} style={{ display: 'block', marginTop: 28, fontSize: 13, cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: themePalette.textMuted, textDecoration: 'underline' }}>
+            {showPast ? 'Hide' : 'Show'} past prayers ({prayers.filter((p) => !p.is_request).length})
+          </button>
+          {showPast && (<div style={{ marginTop: 12 }}>
+          {prayers.filter((p) => !p.is_request).length === 0 && (
+            <p style={{ fontSize: 13, opacity: 0.6 }}>No past prayers yet.</p>
+          )}
+          {prayers.filter((p) => !p.is_request).map((p) => (
+            <div key={p.id} style={{ fontSize: 13, marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${themePalette.hairline}` }}>
+              <strong>{p.title}</strong>
+              {p.details && <div style={{ marginTop: 2, whiteSpace: 'pre-wrap' }}>{p.details}</div>}
+              {p.verse_book && <div style={{ fontSize: 11, opacity: 0.7, marginTop: 2 }}>📖 {p.verse_book} {p.verse_chapter}:{p.verse_verse}</div>}
+              <div style={{ fontSize: 11, opacity: 0.5, marginTop: 4 }}>{new Date(p.created_at).toLocaleDateString()}{p.is_shared ? ' · Family' : ''}</div>
+              {p.user_id === user.id && (
+                <button onClick={() => deletePrayer(p.id)} style={{ fontSize: 11, color: themePalette.danger, background: 'none', border: 'none', cursor: 'pointer', padding: 0, marginTop: 6 }}>Delete</button>
+              )}
+            </div>
+          ))}
+
+          </div>)}
         </div>
       )}
 
