@@ -2732,10 +2732,27 @@ export default function HomePage() {
   const bottomTabs = visibleNavTabs.filter((t) => BOTTOM_KEYS.includes(t.key))
   const moreTabs = visibleNavTabs.filter((t) => !BOTTOM_KEYS.includes(t.key))
   const moreActive = showMore || moreTabs.some((t) => t.key === tab)
+  // Thin line icons, drawn in the current text colour.
+  const ICONS = {
+    home: 'M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5',
+    read: 'M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14',
+    meditation: 'M12 3s6 6 6 11a6 6 0 0 1-12 0c0-5 6-11 6-11z',
+    prayers: 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z',
+    more: 'M4 7h16M4 12h16M4 17h16',
+    blessings: 'M12 3l2.5 6 6.5.5-5 4.5 1.5 6.500-5.500-3.500-5.500 3.500L8 14 3 9.5 9.500 9z',
+    characters: 'M9 11a3.5 3.5 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM3 20c0-4 3-6 6-6s6 2 6 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2 1 3 3 3 5.500',
+    map: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15',
+    themes: 'M3 12V3h9l9 9-9 9zM7.5 7.5h.01',
+    memorize: 'M7 4h13v13H7zM4 8v12h12',
+    settings: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4',
+  }
   const bottomButton = (key, label, active, onClick) => (
     <button key={key} onClick={onClick}
-      style={{ flex: 1, minWidth: 0, cursor: 'pointer', background: 'none', border: 'none', padding: '14px 2px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontSize: 13, fontWeight: active ? 700 : 400, color: active ? themePalette.text : themePalette.textMuted, borderTop: active ? `3px solid ${resolvedAccent}` : '3px solid transparent' }}>
-      <span style={{ whiteSpace: 'nowrap' }}>{label}</span>
+      style={{ flex: 1, minWidth: 0, cursor: 'pointer', background: 'none', border: 'none', padding: '4px 2px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, color: active ? themePalette.text : themePalette.textMuted }}>
+      <span style={{ display: 'flex', justifyContent: 'center', width: 46, padding: '4px 0', borderRadius: 16, background: active ? themePalette.chip : 'transparent' }}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[key]} /></svg>
+      </span>
+      <span style={{ fontSize: 11, letterSpacing: 0.3, whiteSpace: 'nowrap', fontWeight: active ? 600 : 400 }}>{label}</span>
     </button>
   )
   const navGroupOrder = ['Today', 'Family & Faith', 'App']
@@ -3432,10 +3449,10 @@ export default function HomePage() {
             style={{ width: '100%', cursor: 'pointer', padding: 18, marginBottom: 20, borderRadius: 16, border: 'none', background: resolvedAccent, color: resolvedOnAccent, fontSize: 17, fontWeight: 600 }}>
             Enter prayer mode
           </button>
-          <div style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 4, marginBottom: 16, padding: 4, borderRadius: 24, background: themePalette.chip }}>
             {[['people', 'People'], ['active', 'Active'], ['answered', 'Answered']].map(([key, label]) => (
               <button key={key} onClick={() => setPrayerList(key)}
-                style={{ flex: 1, cursor: 'pointer', padding: '10px 4px', borderRadius: 10, fontSize: 14, color: themePalette.text, background: prayerList === key ? themePalette.chip : themePalette.surface, fontWeight: prayerList === key ? 700 : 400, border: prayerList === key ? `2px solid ${resolvedAccent}` : `1px solid ${themePalette.border}` }}>
+                style={{ flex: 1, cursor: 'pointer', padding: '9px 4px', borderRadius: 20, border: 'none', fontSize: 14, color: prayerList === key ? themePalette.text : themePalette.textMuted, background: prayerList === key ? themePalette.surface : 'transparent', fontWeight: prayerList === key ? 600 : 400, boxShadow: prayerList === key ? '0 1px 4px rgba(0,0,0,0.12)' : 'none' }}>
                 {label}
               </button>
             ))}
@@ -4385,13 +4402,13 @@ export default function HomePage() {
           {showMore && (
             <div onClick={() => setShowMore(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 900 }} />
           )}
-          <div style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 901, background: themePalette.surface, borderTop: `1px solid ${themePalette.border}`, paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+          <div style={{ position: 'fixed', left: 12, right: 12, bottom: 'calc(10px + env(safe-area-inset-bottom, 0px))', zIndex: 901, background: themePalette.surface, border: `1px solid ${themePalette.border}`, borderRadius: 24, boxShadow: '0 8px 24px rgba(0,0,0,0.14)', overflow: 'hidden' }}>
             {showMore && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, padding: 12, borderBottom: `1px solid ${themePalette.border}` }}>
                 {moreTabs.map((t) => bottomButton(t.key, t.label, tab === t.key, () => openTab(t.key)))}
               </div>
             )}
-            <div style={{ display: 'flex' }}>
+            <div style={{ display: 'flex', padding: '6px 4px' }}>
               {bottomTabs.map((t) => bottomButton(t.key, t.label, !showMore && tab === t.key, () => openTab(t.key)))}
               {bottomButton('more', 'More', moreActive, () => setShowMore((v) => !v))}
             </div>
