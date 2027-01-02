@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { CHARACTERS, ERAS, getCharacter, getChildren, getParents, getSpouses, layoutTree } from '@/lib/characters'
 import { PLACES } from '@/lib/places'
 import { ARABIC_NAMES } from '@/lib/arabicNames'
-import { ARABIC_BLURBS } from '@/lib/arabicBlurbs'
+import { ARABIC_BLURBS, ARABIC_PEOPLE } from '@/lib/arabicBlurbs'
 import Reminders from './Reminders'
 import StudyNotesSettings, { OsbNote } from './StudyNotes'
 import { VERSE_OF_DAY } from '@/lib/verseOfDay'
@@ -3669,7 +3669,7 @@ export default function HomePage() {
                 <div style={{ background: themePalette.surface, border: `2px solid ${resolvedAccent}`, borderRadius: 12, padding: 16, marginBottom: 16 }}>
                   <h3 style={{ fontFamily: "'Lora', Georgia, serif", fontSize: 22, margin: 0, color: themePalette.text }}>{nameOf(f.name)}</h3>
                   {eraLabel && <div style={{ fontSize: 12, color: themePalette.textMuted, margin: '2px 0 10px' }}>{eraLabel}</div>}
-                  <p style={{ fontSize: 14, lineHeight: 1.6, color: themePalette.text, margin: '0 0 12px' }}>{f.blurb}</p>
+                  <p style={{ fontSize: 14, lineHeight: 1.6, color: themePalette.text, margin: '0 0 12px' }}>{(namesArabic && ARABIC_PEOPLE[f.name]) ? <span dir="rtl" style={{ display: 'block' }}>{ARABIC_PEOPLE[f.name]}</span> : f.blurb}</p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
                     <button onClick={() => showCharacterInTree(f.id)}
                       style={{
@@ -3972,7 +3972,7 @@ export default function HomePage() {
                     Close ✕
                   </button>
                 </div>
-                <p style={{ fontSize: 14, lineHeight: 1.6, color: themePalette.text, margin: '0 0 14px' }}>{c.blurb}</p>
+                <p style={{ fontSize: 14, lineHeight: 1.6, color: themePalette.text, margin: '0 0 14px' }}>{(namesArabic && ARABIC_PEOPLE[c.name]) ? <span dir="rtl" style={{ display: 'block' }}>{ARABIC_PEOPLE[c.name]}</span> : c.blurb}</p>
                 {(childMap[c.id] || []).length > 0 && (
                   <button onClick={() => showBranchInTree(c.id)}
                     style={{
