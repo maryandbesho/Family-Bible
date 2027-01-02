@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/client'
 import { CHARACTERS, ERAS, getCharacter, getChildren, getParents, getSpouses, layoutTree } from '@/lib/characters'
 import { PLACES } from '@/lib/places'
 import { ARABIC_NAMES } from '@/lib/arabicNames'
+import { ARABIC_BLURBS } from '@/lib/arabicBlurbs'
 import Reminders from './Reminders'
 import StudyNotesSettings, { OsbNote } from './StudyNotes'
 import { VERSE_OF_DAY } from '@/lib/verseOfDay'
@@ -2404,6 +2405,15 @@ export default function HomePage() {
     setMapReady(true)
   }
 
+  // Rewrites the map pop-ups when the language changes or the map first appears.
+  useEffect(() => {
+    PLACES.forEach((pl) => {
+      const name = (namesArabic && ARABIC_NAMES[pl.name]) || pl.name
+      const blurb = (namesArabic && ARABIC_BLURBS[pl.name]) || pl.blurb
+      markersRef.current?.[pl.id]?.setPopupContent(`<div dir="auto"><strong>${name}</strong><br/>${blurb}</div>`)
+    })
+  }, [namesArabic, mapReady])
+
   // Loads the Leaflet library from a CDN the first time the Map tab is
   // opened (no npm dependency to add, no API key needed), then builds the
   // map. Leaves everything in place if the tab is revisited later.
@@ -4032,7 +4042,7 @@ export default function HomePage() {
                       background: selectedPlaceId === pl.id ? themePalette.chip : 'transparent',
                     }}>
                     <div style={{ fontWeight: 600, color: themePalette.text }}>{nameOf(pl.name)}</div>
-                    <div style={{ fontSize: 11, opacity: 0.6, color: themePalette.textMuted }}>{pl.blurb}</div>
+                    <div style={{ fontSize: 11, opacity: 0.6, color: themePalette.textMuted }}>{(namesArabic && ARABIC_BLURBS[pl.name]) || pl.blurb}</div>
                   </div>
                 ))}
                 {filteredPlaces.length === 0 && <p style={{ fontSize: 12, opacity: 0.6 }}>No places match your search.</p>}
